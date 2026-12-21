@@ -1,144 +1,165 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, CheckCircle2, Clock, ShieldCheck, Sparkles } from "lucide-react";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
-interface PlanItem {
+interface LedgerEntry {
+  index: string;
   subject: string;
   topic: string;
-  detail: string;
-  badge: string;
-  badgeStyle: string;
-  accentBar: string;
+  note: string;
+  tag: string;
+  tagColor: string;
+  timeSlot: string;
 }
 
-const MOCK_PRIORITY_PLAN: PlanItem[] = [
+const LEDGER_ENTRIES: LedgerEntry[] = [
   {
-    subject: "Math",
+    index: "01",
+    subject: "MATH",
     topic: "Quadratic Equations",
-    detail: "2 factoring gaps spotted · 30 min focus",
-    badge: "High Priority",
-    badgeStyle: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
-    accentBar: "bg-indigo-600",
+    note: "2 factoring gaps from Tuesday's quiz",
+    tag: "P1 · 45m",
+    tagColor: "text-[#D94E2A]",
+    timeSlot: "16:30",
   },
   {
-    subject: "Physics",
-    topic: "Motion Graphs",
-    detail: "Velocity-time slope review · 20 min",
-    badge: "Medium",
-    badgeStyle: "bg-amber-50 text-amber-800 border-amber-200/80",
-    accentBar: "bg-amber-500",
+    index: "02",
+    subject: "PHYSICS",
+    topic: "Kinematics Graphs",
+    note: "Velocity-time slope & area drill",
+    tag: "P2 · 30m",
+    tagColor: "text-[#B8860B]",
+    timeSlot: "17:20",
   },
   {
-    subject: "Balance",
-    topic: "Rest & Club Time",
-    detail: "Robotics club & evening unwind · 5:00 PM+",
-    badge: "Protected",
-    badgeStyle: "bg-teal-50 text-teal-700 border-teal-200/80",
-    accentBar: "bg-teal-600",
+    index: "03",
+    subject: "LIFE",
+    topic: "Robotics Club & Dinner",
+    note: "Locked free time — no study overflow",
+    tag: "PROTECTED",
+    tagColor: "text-[#1E4D3B]",
+    timeSlot: "18:00",
   },
 ];
 
-/** Landing hero section with value proposition, CTAs, and mock Priority Revision Plan card. */
+/** Asymmetric split hero with editorial typography and tactile Study Ledger card. */
 export function Hero() {
-  return (
-    <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-slate-50/70 to-slate-50">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24">
-        {/* Left Column: Copy & CTAs */}
-        <div className="lg:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3.5 py-1 text-xs font-medium text-indigo-700">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Cosmo Hacks 2026 · Student Study Companion</span>
-          </div>
+  const [checkedRows, setCheckedRows] = useState<Record<string, boolean>>({});
 
-          <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12]">
+  const toggleRow = (index: string) => {
+    setCheckedRows((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
+
+  return (
+    <section className="paper-grid-bg border-b border-[#DCD8CF]">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24">
+        {/* Left Column (60%) */}
+        <div className="lg:col-span-7">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#5C5A54]">
+            COSMO HACKS 2026 · STUDENT STUDY COMPANION
+          </p>
+
+          <h1 className="mt-5 font-serif text-4xl leading-[1.08] tracking-tight text-[#1A1A18] sm:text-5xl lg:text-[3.5rem]">
             Turn a flood of school papers into a clear plan.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#5C5A54] sm:text-lg">
             Scan worksheets and past tests to spot weak topics, generate custom
-            practice quizzes, grade your handwritten answers, and fit revision
-            into a balanced daily schedule—without burning out.
+            practice quizzes, grade handwritten answers, and fit revision into a
+            balanced daily schedule.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="mt-8 flex flex-wrap items-center gap-6">
             <GoogleSignInButton
-              label="Get Started with Google"
-              variant="primary"
+              label="Start with Google"
+              variant="vermilion"
             />
             <Link
-              href="#how-it-works"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              href="#workflow"
+              className="text-sm font-medium text-[#1A1A18] underline decoration-[#1A1A18] underline-offset-4 transition-colors duration-150 hover:text-[#D94E2A] hover:decoration-[#D94E2A]"
             >
-              <span>See How It Works</span>
-              <ArrowDownRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              See the 4-step loop ↓
             </Link>
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
-              Built for middle &amp; high school
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
-              Syncs securely to your Google account
-            </span>
           </div>
         </div>
 
-        {/* Right Column: Priority Revision Plan Preview Card */}
+        {/* Right Column (40%): Tactile Study Ledger Card */}
         <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-lg shadow-slate-200/60 sm:p-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-indigo-600">
-                  Today&apos;s Snapshot
-                </p>
-                <h2 className="mt-0.5 text-base font-semibold text-slate-900">
-                  Priority Revision Plan
-                </h2>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                <Clock className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                50 min study
+          <div className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] shadow-[4px_4px_0px_#1A1A18]">
+            {/* Ledger Header */}
+            <div className="flex items-center justify-between border-b border-[#1A1A18] px-5 py-3.5">
+              <span className="font-mono text-xs font-medium tracking-wider text-[#1A1A18]">
+                REVISION LEDGER · TERM 02
+              </span>
+              <span className="font-mono text-[11px] text-[#5C5A54]">
+                75m TOTAL
               </span>
             </div>
 
-            <div className="mt-4 space-y-3">
-              {MOCK_PRIORITY_PLAN.map((item) => (
-                <div
-                  key={item.topic}
-                  className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 pl-4"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-y-0 left-0 w-1 ${item.accentBar}`}
-                  />
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-medium text-slate-500">
-                        {item.subject}
-                      </p>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {item.topic}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        {item.detail}
-                      </p>
+            {/* Ledger Rows */}
+            <div className="divide-y divide-dashed divide-[#DCD8CF]">
+              {LEDGER_ENTRIES.map((entry) => {
+                const isChecked = Boolean(checkedRows[entry.index]);
+                return (
+                  <button
+                    key={entry.index}
+                    type="button"
+                    onClick={() => toggleRow(entry.index)}
+                    aria-pressed={isChecked}
+                    className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors duration-150 hover:bg-[#F7F5F0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A1A18] cursor-pointer"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <span className="mt-0.5 font-mono text-xs text-[#5C5A54]">
+                        {isChecked ? "[×]" : entry.index}
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[10px] tracking-wider text-[#5C5A54]">
+                            {entry.subject}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#DCD8CF]">
+                            /
+                          </span>
+                          <span className="font-mono text-[10px] text-[#5C5A54]">
+                            {entry.timeSlot}
+                          </span>
+                        </div>
+                        <p
+                          className={`mt-0.5 text-sm font-semibold transition-colors duration-150 ${
+                            isChecked
+                              ? "text-[#5C5A54] line-through"
+                              : "text-[#1A1A18]"
+                          }`}
+                        >
+                          {entry.topic}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#5C5A54]">
+                          {entry.note}
+                        </p>
+                      </div>
                     </div>
+
                     <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${item.badgeStyle}`}
+                      className={`shrink-0 pt-0.5 font-mono text-xs font-semibold tracking-tight ${
+                        isChecked ? "text-[#5C5A54]" : entry.tagColor
+                      }`}
                     >
-                      {item.badge}
+                      {entry.tag}
                     </span>
-                  </div>
-                </div>
-              ))}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-xl bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-800">
-              <span>Balanced day: classes, clubs &amp; rest stay intact.</span>
-              <span className="font-semibold">Ready</span>
+            {/* Ledger Footer */}
+            <div className="flex items-center justify-between border-t border-[#DCD8CF] bg-[#F7F5F0] px-5 py-3 font-mono text-[11px] text-[#5C5A54]">
+              <span>CLICK ANY ROW TO CHECK OFF</span>
+              <span className="text-[#1E4D3B]">BALANCED</span>
             </div>
           </div>
         </div>
