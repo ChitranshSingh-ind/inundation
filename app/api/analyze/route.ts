@@ -1,24 +1,32 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/auth";
-import { getUserStudyData, updateUserStudyData } from "@/lib/db";
+import { requireApiSession } from "@/lib/api-auth";
 import { callMistralStructured } from "@/lib/mistral";
+import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MistralAnalyzeOutputSchema } from "@/lib/schemas";
+import { DEFAULT_SCAN_TOPICS, ScannedTopic } from "@/lib/study-types";
 import { validateUploadedImages } from "@/lib/upload-validation";
 
 export async function GET() {
-  const auth = await requireApiSession();
-  if (auth.errorResponse) return auth.errorResponse;
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
 
-  const data = await getUserStudyData(auth.session.userId);
-  return NextResponse.json({ topics: data.scanTopics });
+  const latest = await prisma.scanAnalysis.findFirst({
+    where: { userId: authResult.userId },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const topics =
+    (latest?.topics as ScannedTopic[] | undefined) ?? DEFAULT_SCAN_TOPICS;
+
+  return NextResponse.json({ topics });
 }
 
 export async function POST(request: Request) {
-  const auth = await requireApiSession();
-  if (auth.errorResponse) return auth.errorResponse;
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
 
-  const rateLimited = checkRateLimit(auth.session.userId, "/api/analyze", 10, 60_000);
+  const rateLimited = checkRateLimit(authResult.userId, "/api/analyze", 10, 60_000);
   if (rateLimited) return rateLimited;
 
   let formData: FormData;
@@ -48,9 +56,13 @@ export async function POST(request: Request) {
       schema: MistralAnalyzeOutputSchema,
     });
 
-    await updateUserStudyData(auth.session.userId, () => ({
-      scanTopics: result.topics,
-    }));
+    await prisma.scanAnalysis.create({
+      data: {
+        userId: authResult.userId,
+        subject: result.topics[0]?.subject ?? "General",
+        topics: result.topics,
+      },
+    });
 
     return NextResponse.json({ topics: result.topics });
   } catch (err) {

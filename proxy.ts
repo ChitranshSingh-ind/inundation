@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const SESSION_COOKIE_NAME = "inundation_session";
+const AUTHJS_COOKIES = [
+  "authjs.session-token",
+  "__Secure-authjs.session-token",
+];
 
 export function proxy(request: NextRequest) {
-  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const hasSessionCookie = AUTHJS_COOKIES.some((name) =>
+    Boolean(request.cookies.get(name)?.value)
+  );
 
-  if (!token) {
-    const signInUrl = new URL("/signin", request.url);
-    signInUrl.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(signInUrl);
+  if (!hasSessionCookie) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();

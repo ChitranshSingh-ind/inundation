@@ -1,21 +1,24 @@
 import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { WorkspaceNavbar } from "@/components/WorkspaceNavbar";
-import { getServerSession } from "@/lib/auth";
 
 export default async function WorkspaceLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getServerSession();
+  const session = await auth();
 
-  if (!session) {
-    redirect("/signin");
+  if (!session?.user?.id) {
+    redirect("/");
   }
 
   return (
     <>
-      <WorkspaceNavbar userName={session.name} userEmail={session.email} />
+      <WorkspaceNavbar
+        userName={session.user.name ?? "Student"}
+        userEmail={session.user.email ?? ""}
+      />
       {children}
     </>
   );

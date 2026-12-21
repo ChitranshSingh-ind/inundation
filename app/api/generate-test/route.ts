@@ -1,27 +1,51 @@
 import { NextResponse } from "next/server";
-import { requireApiSession } from "@/lib/auth";
-import { getUserStudyData, updateUserStudyData } from "@/lib/db";
+import { requireApiSession } from "@/lib/api-auth";
 import { callMistralStructured } from "@/lib/mistral";
+import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   GenerateTestRequestSchema,
   PracticePaperSchema,
 } from "@/lib/schemas";
+import {
+  DEFAULT_PRACTICE_PAPER,
+  PracticePaper,
+  PracticeQuestion,
+  ScannedTopic,
+} from "@/lib/study-types";
 
 export async function GET() {
-  const auth = await requireApiSession();
-  if (auth.errorResponse) return auth.errorResponse;
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
 
-  const data = await getUserStudyData(auth.session.userId);
-  return NextResponse.json({ paper: data.activePaper });
+  const latest = await prisma.practiceTest.findFirst({
+    where: { userId: authResult.userId },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!latest) {
+    return NextResponse.json({ paper: DEFAULT_PRACTICE_PAPER });
+  }
+
+  const paper: PracticePaper = {
+    id: latest.id,
+    title: latest.title,
+    subject: latest.subject,
+    difficulty: latest.difficulty as PracticePaper["difficulty"],
+    totalMarks: latest.totalMarks,
+    createdAt: latest.createdAt.toISOString(),
+    questions: latest.questions as unknown as PracticeQuestion[],
+  };
+
+  return NextResponse.json({ paper });
 }
 
 export async function POST(request: Request) {
-  const auth = await requireApiSession();
-  if (auth.errorResponse) return auth.errorResponse;
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
 
   const rateLimited = checkRateLimit(
-    auth.session.userId,
+    authResult.userId,
     "/api/generate-test",
     10,
     60_000
@@ -43,10 +67,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const userData = await getUserStudyData(auth.session.userId);
-  const weakTopicsSummary = userData.scanTopics
-    .map((t) => `${t.subject}: ${t.topic} (${t.priority})`)
-    .join("; ");
+  const latestScan = await prisma.scanAnalysis.findFirst({
+    where: { userId: authResult.userId },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const scanTopics = (latestScan?.topics as ScannedTopic[] | undefined) ?? [];
+  const weakTopicsSummary =
+    scanTopics.length > 0
+      ? scanTopics
+          .map((t) => `${t.subject}: ${t.topic} (${t.priority})`)
+          .join("; ")
+      : "General curriculum fundamentals";
 
   try {
     const paper = await callMistralStructured({
@@ -57,11 +89,23 @@ export async function POST(request: Request) {
       schema: PracticePaperSchema,
     });
 
-    await updateUserStudyData(auth.session.userId, () => ({
-      activePaper: paper,
-    }));
+    const saved = await prisma.practiceTest.create({
+      data: {
+        userId: authResult.userId,
+        title: paper.title,
+        subject: paper.subject,
+        difficulty: paper.difficulty,
+        totalMarks: paper.totalMarks,
+        questions: paper.questions,
+      },
+    });
 
-    return NextResponse.json({ paper });
+    return NextResponse.json({
+      paper: {
+        ...paper,
+        id: saved.id,
+      },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "UNKNOWN";
     if (message === "MISTRAL_API_KEY_MISSING") {

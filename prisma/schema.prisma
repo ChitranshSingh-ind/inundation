@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScheduleCategory {
+  FIXED
+  REVISION
+  PROTECTED
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String          @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  scanAnalyses  ScanAnalysis[]
+  practiceTests PracticeTest[]
+  gradedAttempts GradedAttempt[]
+  scheduleItems ScheduleItem[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model ScanAnalysis {
+  id        String   @id @default(cuid())
+  userId    String
+  subject   String
+  topics    Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PracticeTest {
+  id         String   @id @default(cuid())
+  userId     String
+  title      String
+  subject    String
+  difficulty String
+  totalMarks Int
+  questions  Json
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model GradedAttempt {
+  id              String   @id @default(cuid())
+  userId          String
+  testId          String?
+  paperTitle      String
+  score           Int
+  total           Int
+  feedback        Json
+  improvementPlan Json
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ScheduleItem {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String
+  detail    String           @default("")
+  category  ScheduleCategory
+  dayOfWeek String           @default("DAILY")
+  startTime String
+  endTime   String
+  priority  String           @default("P2")
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startTime])
+}
