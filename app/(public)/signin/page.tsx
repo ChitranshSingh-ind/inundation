@@ -1,15 +1,13 @@
 import Link from "next/link";
+import { signInWithCredentialsAction } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  oauth_unconfigured:
-    "Google OAuth environment variables (AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, AUTH_SECRET) are not configured on the server yet.",
-  oauth_denied: "Google sign-in was cancelled before completion.",
-  invalid_state: "Your sign-in session expired or had an invalid CSRF state. Please try again.",
-  token_exchange_failed: "Could not complete token exchange with Google. Please try again.",
-  userinfo_failed: "Could not verify your Google account profile.",
-  unverified_email: "A verified Google email address is required to access your study ledger.",
-  oauth_failed: "An unexpected error occurred during Google sign-in.",
+  CredentialsSignin: "Invalid email or password. Please check your credentials and try again.",
+  OAuthAccountNotLinked: "This email is already associated with another sign-in method.",
+  Configuration: "Authentication provider is not configured on the server yet.",
+  AccessDenied: "Sign-in was cancelled or denied.",
+  Default: "Could not complete sign-in. Please try again.",
 };
 
 interface SignInPageProps {
@@ -19,7 +17,7 @@ interface SignInPageProps {
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const params = await searchParams;
   const errorMessage = params.error
-    ? ERROR_MESSAGES[params.error] ?? ERROR_MESSAGES.oauth_failed
+    ? ERROR_MESSAGES[params.error] ?? ERROR_MESSAGES.Default
     : null;
 
   return (
@@ -34,8 +32,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         </h1>
 
         <p className="mt-3 text-sm leading-relaxed text-[#5C5A54]">
-          Sign in with Google to access your private paper scans, custom practice
-          sheets, handwritten grading reports, and daily schedule.
+          Sign in with Google or your email and password to access your private
+          paper scans, custom practice sheets, grading reports, and schedule.
         </p>
 
         {errorMessage && (
@@ -52,16 +50,61 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           </div>
         )}
 
-        <div className="mt-7">
+        <form action={signInWithCredentialsAction} className="mt-6 space-y-4">
+          <label className="block">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              EMAIL
+            </span>
+            <input
+              type="email"
+              name="email"
+              required
+              autoComplete="email"
+              placeholder="student@school.edu"
+              className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              PASSWORD
+            </span>
+            <input
+              type="password"
+              name="password"
+              required
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            />
+          </label>
+
+          <button
+            type="submit"
+            className="w-full rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 ease-out hover:bg-[#BF4120] active:bg-[#A6371A] cursor-pointer"
+          >
+            Sign in with Email
+          </button>
+        </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[#DCD8CF]" />
+          <span className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+            OR
+          </span>
+          <div className="h-px flex-1 bg-[#DCD8CF]" />
+        </div>
+
+        <div>
           <GoogleSignInButton
             label="Continue with Google"
-            variant="vermilion"
+            variant="charcoal"
             className="w-full"
           />
         </div>
 
         <div className="mt-6 flex items-center justify-between border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
-          
+          <span>HTTPONLY SESSION · USER-SCOPED DB</span>
           <Link
             href="/"
             className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
