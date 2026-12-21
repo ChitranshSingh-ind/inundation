@@ -5,6 +5,8 @@ const TOOL_LINKS = [
   { label: "Tests", href: "/tests" },
   { label: "Grade", href: "/grade" },
   { label: "Schedule", href: "/schedule" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 /** Minimal editorial footer separated by a single 1px hairline rule. */
@@ -27,7 +29,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col items-start gap-2.5 sm:items-end">
-          <nav aria-label="Core tools" className="flex flex-wrap gap-x-5 gap-y-2">
+          <nav aria-label="Core tools and legal" className="flex flex-wrap gap-x-5 gap-y-2">
             {TOOL_LINKS.map((link) => (
               <Link
                 key={link.href}
