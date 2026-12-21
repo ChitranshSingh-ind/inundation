@@ -26,7 +26,8 @@ export async function callMistralStructured<T>({
   images = [],
   schema,
 }: MistralCallOptions<T>): Promise<T> {
-  const apiKey = process.env.MISTRAL_API_KEY?.trim();
+  const apiKey =
+    process.env.MISTRAL_API_KEY?.trim() || process.env.API_KEY?.trim();
   if (!apiKey) {
     throw new Error("MISTRAL_API_KEY_MISSING");
   }
