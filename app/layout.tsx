@@ -29,6 +29,14 @@ export const metadata: Metadata = {
   title: "Inundation — Turn a flood of school papers into a clear plan.",
   description:
     "A calm, tactile study companion for school students: scan papers, generate custom practice tests, grade handwritten answers, and build a balanced daily schedule.",
+  icons: {
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({
