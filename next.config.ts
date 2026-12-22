@@ -18,6 +18,19 @@ const cspDirectives = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  images: {
+    unoptimized: true,
+  },
+  outputFileTracingExcludes: {
+    "*": [
+      "node_modules/@img/**/*",
+      "node_modules/sharp/**/*",
+      "node_modules/@prisma/client/runtime/*cockroachdb*",
+      "node_modules/@prisma/client/runtime/*sqlserver*",
+      "node_modules/@prisma/client/runtime/*mysql*",
+      "node_modules/@prisma/client/runtime/*sqlite*",
+    ],
+  },
   async headers() {
     return [
       {
