@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { AdminActivityQuerySchema } from "@/lib/admin-schemas";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { parseStoredScanPayload } from "@/lib/study-types";
 
 export async function GET(request: Request) {
   const authResult = await requireAdminApi();
@@ -59,14 +60,17 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       type,
-      items: rows.map((r) => ({
-        id: r.id,
-        title: r.subject,
-        subtitle: `${Array.isArray(r.topics) ? r.topics.length : 0} topic(s)`,
-        user: r.user,
-        payload: r.topics,
-        createdAt: r.createdAt.toISOString(),
-      })),
+      items: rows.map((r) => {
+        const parsedScan = parseStoredScanPayload(r.topics, r.subject);
+        return {
+          id: r.id,
+          title: r.subject,
+          subtitle: `${parsedScan.topics.length} topic(s)`,
+          user: r.user,
+          payload: parsedScan,
+          createdAt: r.createdAt.toISOString(),
+        };
+      }),
       pagination: {
         total,
         page,

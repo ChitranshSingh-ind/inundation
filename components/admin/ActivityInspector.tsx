@@ -31,35 +31,50 @@ const TAB_LABELS: Record<ActivityTab, string> = {
 };
 
 function FormattedPayload({ tab, payload }: { tab: ActivityTab; payload: unknown }) {
-  if (tab === "scans" && Array.isArray(payload)) {
-    return (
-      <div className="mt-4 divide-y divide-dashed divide-[#DCD8CF] rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0]">
-        {payload.map((t, idx) => {
-          const item = t as {
-            index?: string;
-            subject?: string;
-            topic?: string;
-            priority?: string;
-            spottedMistakes?: string;
-          };
-          return (
-            <div key={idx} className="p-3 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="font-medium text-[#1A1A18]">
-                  {item.index ?? String(idx + 1).padStart(2, "0")}. {item.topic ?? "Topic"}
-                </strong>
-                <span className="font-mono text-[10px] font-semibold text-[#D94E2A]">
-                  {item.priority ?? "MED"}
-                </span>
+  if (tab === "scans") {
+    const scanTopics = Array.isArray(payload)
+      ? payload
+      : payload && typeof payload === "object" && "topics" in payload && Array.isArray((payload as { topics?: unknown }).topics)
+        ? ((payload as { topics: unknown[] }).topics)
+        : [];
+    const summary =
+      payload && typeof payload === "object" && "summary" in payload && typeof (payload as { summary?: unknown }).summary === "string"
+        ? (payload as { summary: string }).summary
+        : null;
+
+    if (scanTopics.length > 0 || summary) {
+      return (
+        <div className="mt-4 divide-y divide-dashed divide-[#DCD8CF] rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0]">
+          {summary && (
+            <p className="p-3 text-xs italic text-[#5C5A54]">{summary}</p>
+          )}
+          {scanTopics.map((t, idx) => {
+            const item = t as {
+              index?: string;
+              subject?: string;
+              topic?: string;
+              priority?: string;
+              spottedMistakes?: string;
+            };
+            return (
+              <div key={idx} className="p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="font-medium text-[#1A1A18]">
+                    {item.index ?? String(idx + 1).padStart(2, "0")}. {item.topic ?? "Topic"}
+                  </strong>
+                  <span className="font-mono text-[10px] font-semibold text-[#D94E2A]">
+                    {item.priority ?? "MED"}
+                  </span>
+                </div>
+                {item.spottedMistakes && (
+                  <p className="mt-1 text-[#5C5A54]">{item.spottedMistakes}</p>
+                )}
               </div>
-              {item.spottedMistakes && (
-                <p className="mt-1 text-[#5C5A54]">{item.spottedMistakes}</p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    );
+            );
+          })}
+        </div>
+      );
+    }
   }
 
   if (tab === "tests" && Array.isArray(payload)) {

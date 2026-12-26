@@ -17,7 +17,7 @@ export interface ValidatedImage {
   byteLength: number;
 }
 
-function matchesMagicBytes(buf: Buffer, mime: string): boolean {
+export function matchesMagicBytes(buf: Buffer, mime: string): boolean {
   if (mime === "image/jpeg") {
     return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   }

@@ -6,6 +6,7 @@ import { AdminIdParamSchema, AdminUserPatchSchema } from "@/lib/admin-schemas";
 import { hashPasswordAsync } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { parseStoredScanPayload } from "@/lib/study-types";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -146,7 +147,7 @@ export async function GET(_request: Request, context: RouteContext) {
         scanAnalyses: user.scanAnalyses.map((s) => ({
           id: s.id,
           subject: s.subject,
-          topicCount: Array.isArray(s.topics) ? s.topics.length : 0,
+          topicCount: parseStoredScanPayload(s.topics, s.subject).topics.length,
           createdAt: s.createdAt.toISOString(),
         })),
         practiceTests: user.practiceTests.map((t) => ({

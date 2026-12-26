@@ -1,27 +1,38 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { requireApiSession } from "@/lib/api-auth";
+import { callMistralStructured, MISTRAL_TEXT_MODEL } from "@/lib/mistral";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { ScheduleUpdateRequestSchema } from "@/lib/schemas";
-import { DEFAULT_SCHEDULE_BLOCKS, ScheduleBlock } from "@/lib/study-types";
+import {
+  MistralSchedulePlanOutputSchema,
+  ScheduleAutoGenerateRequestSchema,
+  ScheduleCreateRequestSchema,
+  SchedulePatchRequestSchema,
+  ScheduleUpdateRequestSchema,
+} from "@/lib/schemas";
+import {
+  blocksOverlap,
+  daysConflict,
+  DEFAULT_SCHEDULE_BLOCKS,
+  GradedQuestionResult,
+  parseStoredScanPayload,
+  ScheduleBlock,
+} from "@/lib/study-types";
 
-export async function GET() {
-  const authResult = await requireApiSession();
-  if (authResult.errorResponse) return authResult.errorResponse;
+const ScheduleDeleteIdSchema = z.string().trim().min(1).max(64);
 
-  const items = await prisma.scheduleItem.findMany({
-    where: { userId: authResult.userId },
-    orderBy: { startTime: "asc" },
-  });
-
-  if (items.length === 0) {
-    return NextResponse.json({
-      blocks: DEFAULT_SCHEDULE_BLOCKS,
-      isSample: true,
-    });
-  }
-
-  const blocks: ScheduleBlock[] = items.map((item) => ({
+function mapScheduleRow(item: {
+  id: string;
+  startTime: string;
+  endTime: string;
+  title: string;
+  detail: string;
+  category: "FIXED" | "REVISION" | "PROTECTED";
+  dayOfWeek: string;
+  priority: string;
+}): ScheduleBlock {
+  return {
     id: item.id,
     startTime: item.startTime,
     endTime: item.endTime,
@@ -32,9 +43,354 @@ export async function GET() {
     priority: (["P1", "P2", "P3"].includes(item.priority)
       ? item.priority
       : "P2") as "P1" | "P2" | "P3",
-  }));
+  };
+}
+
+async function listUserBlocks(userId: string): Promise<ScheduleBlock[]> {
+  const items = await prisma.scheduleItem.findMany({
+    where: { userId },
+    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+  });
+  return items.map(mapScheduleRow);
+}
+
+export async function GET() {
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  const blocks = await listUserBlocks(authResult.userId);
+  if (blocks.length === 0) {
+    return NextResponse.json({
+      blocks: DEFAULT_SCHEDULE_BLOCKS,
+      isSample: true,
+    });
+  }
 
   return NextResponse.json({ blocks, isSample: false });
+}
+
+export async function POST(request: Request) {
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  // AI Auto-Generate Revision Plan action
+  if (body && typeof body === "object" && "action" in body && body.action === "autoGenerate") {
+    const rateLimited = checkRateLimit(authResult.userId, "/api/schedule/ai", 8, 60_000);
+    if (rateLimited) return rateLimited;
+
+    const parsed = ScheduleAutoGenerateRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid auto-generate parameters.", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const {
+      replaceExistingRevision,
+      preferredStartTime,
+      preferredEndTime,
+      sessionsPerWeek,
+    } = parsed.data;
+
+    if (preferredStartTime >= preferredEndTime) {
+      return NextResponse.json(
+        { error: "Preferred study end time must be after start time." },
+        { status: 400 }
+      );
+    }
+
+    const [existingItems, recentScans, recentGrades] = await Promise.all([
+      prisma.scheduleItem.findMany({
+        where: { userId: authResult.userId },
+        orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+      }),
+      prisma.scanAnalysis.findMany({
+        where: { userId: authResult.userId },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { subject: true, topics: true },
+      }),
+      prisma.gradedAttempt.findMany({
+        where: { userId: authResult.userId },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { paperTitle: true, score: true, total: true, feedback: true, improvementPlan: true },
+      }),
+    ]);
+
+    const lockedBlocks = existingItems.filter(
+      (item) =>
+        item.category === "FIXED" ||
+        item.category === "PROTECTED" ||
+        (!replaceExistingRevision && item.category === "REVISION")
+    );
+
+    const weakTopicsFromScans = recentScans.flatMap((scan) => {
+      const payload = parseStoredScanPayload(scan.topics, scan.subject);
+      return payload.topics
+        .filter((t) => t.priority === "HIGH" || t.priority === "MED")
+        .map((t) => `${t.subject}: ${t.topic} (${t.priority})`);
+    });
+
+    const weakTopicsFromGrades = recentGrades.flatMap((g) => {
+      const items = Array.isArray(g.feedback)
+        ? (g.feedback as unknown as GradedQuestionResult[])
+        : [];
+      const gaps = items
+        .filter((i) => i.errorType !== "CORRECT")
+        .map((i) => `${g.paperTitle} Q${i.number} (${i.errorType}): ${i.feedback}`);
+      const plan = Array.isArray(g.improvementPlan)
+        ? (g.improvementPlan as unknown as string[])
+        : [];
+      return [...gaps.slice(0, 3), ...plan.slice(0, 2)];
+    });
+
+    const weakSummary =
+      [...weakTopicsFromScans, ...weakTopicsFromGrades].slice(0, 12).join("\n- ") ||
+      "Core mathematics, science, and reading review (no scans/grades uploaded yet)";
+
+    const lockedSummary =
+      lockedBlocks.length > 0
+        ? lockedBlocks
+            .map((b) => `${b.dayOfWeek} ${b.startTime}-${b.endTime} [${b.category}] ${b.title}`)
+            .join("\n")
+        : "None configured yet.";
+
+    try {
+      const aiPlan = await callMistralStructured({
+        model: MISTRAL_TEXT_MODEL,
+        route: "/api/schedule/auto-generate",
+        userId: authResult.userId,
+        systemPrompt: [
+          "You are Inundation, a calm, burnout-aware school study planner.",
+          "Propose focused 30–60 minute REVISION blocks across specific weekdays ('MON'..'SUN') that NEVER overlap any existing FIXED, PROTECTED, or kept REVISION blocks (remember 'DAILY' applies to every weekday).",
+          "Keep blocks inside the student's preferred daily window whenever possible.",
+          "Return ONLY valid JSON with:",
+          "- `summary`: 1-sentence encouraging rationale",
+          "- `blocks`: array of revision items, each with `title` (concise), `detail` (specific drill or topic), `dayOfWeek` ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN'), `startTime` ('HH:MM' 24h), `endTime` ('HH:MM' 24h), and `priority` ('P1'|'P2'|'P3').",
+        ].join("\n"),
+        userText: [
+          `Target revision sessions this week: ${sessionsPerWeek}`,
+          `Preferred study window: ${preferredStartTime} to ${preferredEndTime}`,
+          `Existing locked blocks (DO NOT overlap):\n${lockedSummary}`,
+          `Student weak topics & improvement plan items:\n- ${weakSummary}`,
+        ].join("\n\n"),
+        schema: MistralSchedulePlanOutputSchema,
+      });
+
+      // Deterministic server-side overlap filter to guarantee conflict-free schedule.
+      const accepted: Array<{
+        userId: string;
+        title: string;
+        detail: string;
+        category: "REVISION";
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+        priority: string;
+      }> = [];
+
+      for (const candidate of aiPlan.blocks) {
+        if (candidate.startTime >= candidate.endTime) continue;
+
+        const clashesWithLocked = lockedBlocks.some(
+          (locked) =>
+            daysConflict(locked.dayOfWeek, candidate.dayOfWeek) &&
+            blocksOverlap(locked.startTime, locked.endTime, candidate.startTime, candidate.endTime)
+        );
+        if (clashesWithLocked) continue;
+
+        const clashesWithAccepted = accepted.some(
+          (other) =>
+            daysConflict(other.dayOfWeek, candidate.dayOfWeek) &&
+            blocksOverlap(other.startTime, other.endTime, candidate.startTime, candidate.endTime)
+        );
+        if (clashesWithAccepted) continue;
+
+        accepted.push({
+          userId: authResult.userId,
+          title: candidate.title,
+          detail: candidate.detail || "AI-scheduled focused revision",
+          category: "REVISION",
+          dayOfWeek: candidate.dayOfWeek,
+          startTime: candidate.startTime,
+          endTime: candidate.endTime,
+          priority: candidate.priority ?? "P1",
+        });
+      }
+
+      if (accepted.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Could not place non-overlapping revision blocks around your existing schedule. Try widening your preferred study window.",
+          },
+          { status: 422 }
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        if (replaceExistingRevision) {
+          await tx.scheduleItem.deleteMany({
+            where: { userId: authResult.userId, category: "REVISION" },
+          });
+        }
+        await tx.scheduleItem.createMany({ data: accepted });
+      });
+
+      const blocks = await listUserBlocks(authResult.userId);
+      return NextResponse.json({
+        blocks,
+        isSample: false,
+        generatedCount: accepted.length,
+        skippedCount: aiPlan.blocks.length - accepted.length,
+        summary:
+          aiPlan.summary ||
+          `Scheduled ${accepted.length} conflict-free revision block(s) around your fixed and protected time.`,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "UNKNOWN";
+      if (message === "MISTRAL_API_KEY_MISSING") {
+        return NextResponse.json(
+          { error: "Mistral API key is not configured on the server." },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json(
+        { error: "Could not auto-generate a revision plan. Please try again." },
+        { status: 502 }
+      );
+    }
+  }
+
+  // Standard manual create
+  const rateLimited = checkRateLimit(authResult.userId, "/api/schedule", 40, 60_000);
+  if (rateLimited) return rateLimited;
+
+  const parsed = ScheduleCreateRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid schedule block.", details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+
+  const created = await prisma.scheduleItem.create({
+    data: {
+      userId: authResult.userId,
+      title: parsed.data.title,
+      detail: parsed.data.detail,
+      category: parsed.data.category,
+      dayOfWeek: parsed.data.dayOfWeek,
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      priority: parsed.data.priority,
+    },
+  });
+
+  const blocks = await listUserBlocks(authResult.userId);
+  return NextResponse.json(
+    { block: mapScheduleRow(created), blocks, isSample: false },
+    { status: 201 }
+  );
+}
+
+export async function PATCH(request: Request) {
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  const rateLimited = checkRateLimit(authResult.userId, "/api/schedule", 40, 60_000);
+  if (rateLimited) return rateLimited;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const parsed = SchedulePatchRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid schedule update.", details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+
+  const existing = await prisma.scheduleItem.findFirst({
+    where: { id: parsed.data.id, userId: authResult.userId },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Schedule block not found." }, { status: 404 });
+  }
+
+  const nextStart = parsed.data.startTime ?? existing.startTime;
+  const nextEnd = parsed.data.endTime ?? existing.endTime;
+  if (nextStart >= nextEnd) {
+    return NextResponse.json(
+      { error: "End time must be after start time." },
+      { status: 400 }
+    );
+  }
+
+  const updated = await prisma.scheduleItem.update({
+    where: { id: existing.id },
+    data: {
+      ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+      ...(parsed.data.detail !== undefined ? { detail: parsed.data.detail } : {}),
+      ...(parsed.data.category !== undefined ? { category: parsed.data.category } : {}),
+      ...(parsed.data.dayOfWeek !== undefined ? { dayOfWeek: parsed.data.dayOfWeek } : {}),
+      ...(parsed.data.startTime !== undefined ? { startTime: parsed.data.startTime } : {}),
+      ...(parsed.data.endTime !== undefined ? { endTime: parsed.data.endTime } : {}),
+      ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+    },
+  });
+
+  const blocks = await listUserBlocks(authResult.userId);
+  return NextResponse.json({ block: mapScheduleRow(updated), blocks, isSample: false });
+}
+
+export async function DELETE(request: Request) {
+  const authResult = await requireApiSession();
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  const rateLimited = checkRateLimit(authResult.userId, "/api/schedule", 40, 60_000);
+  if (rateLimited) return rateLimited;
+
+  const { searchParams } = new URL(request.url);
+  let rawId = searchParams.get("id") ?? "";
+  if (!rawId.trim()) {
+    try {
+      const body = (await request.json()) as { id?: unknown };
+      if (typeof body?.id === "string") rawId = body.id;
+    } catch {
+      // ignore empty body
+    }
+  }
+
+  const parsedId = ScheduleDeleteIdSchema.safeParse(rawId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Valid block id is required." }, { status: 400 });
+  }
+  const id = parsedId.data;
+
+  const deleted = await prisma.scheduleItem.deleteMany({
+    where: { id, userId: authResult.userId },
+  });
+  if (deleted.count === 0) {
+    return NextResponse.json({ error: "Schedule block not found." }, { status: 404 });
+  }
+
+  const blocks = await listUserBlocks(authResult.userId);
+  return NextResponse.json({ ok: true, deletedId: id, blocks, isSample: false });
 }
 
 export async function PUT(request: Request) {
@@ -81,23 +437,6 @@ export async function PUT(request: Request) {
     }),
   ]);
 
-  const savedItems = await prisma.scheduleItem.findMany({
-    where: { userId: authResult.userId },
-    orderBy: { startTime: "asc" },
-  });
-
-  const blocks: ScheduleBlock[] = savedItems.map((item) => ({
-    id: item.id,
-    startTime: item.startTime,
-    endTime: item.endTime,
-    title: item.title,
-    detail: item.detail,
-    category: item.category,
-    dayOfWeek: item.dayOfWeek,
-    priority: (["P1", "P2", "P3"].includes(item.priority)
-      ? item.priority
-      : "P2") as "P1" | "P2" | "P3",
-  }));
-
+  const blocks = await listUserBlocks(authResult.userId);
   return NextResponse.json({ blocks, isSample: false });
 }

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/EditorialUI";
 import { UserDetailPanel } from "@/components/admin/UserDetailPanel";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { parseStoredScanPayload } from "@/lib/study-types";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +114,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
           scanAnalyses: user.scanAnalyses.map((s) => ({
             id: s.id,
             subject: s.subject,
-            topicCount: Array.isArray(s.topics) ? s.topics.length : 0,
+            topicCount: parseStoredScanPayload(s.topics, s.subject).topics.length,
             createdAt: s.createdAt.toISOString(),
           })),
           practiceTests: user.practiceTests.map((t) => ({
