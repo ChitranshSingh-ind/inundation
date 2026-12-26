@@ -203,3 +203,16 @@ export const MistralSchedulePlanOutputSchema = z.object({
     .min(1)
     .max(14),
 });
+
+export const BugTicketCreateSchema = z.object({
+  title: z.string().trim().min(3, "Enter a short title (at least 3 characters).").max(120),
+  category: z.enum(["BUG", "AI_ERROR", "UI", "AUTH", "OTHER"]).optional().default("BUG"),
+  severity: z.enum(["LOW", "MEDIUM", "HIGH"]).optional().default("MEDIUM"),
+  pageUrl: z.string().trim().max(300).optional().default(""),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Please describe the bug in at least 10 characters.")
+    .max(2000),
+  userAgent: z.string().trim().max(300).optional(),
+});

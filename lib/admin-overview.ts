@@ -34,6 +34,7 @@ export interface AdminOverviewData {
     avgScorePercent: number | null;
     aiCalls24h: number;
     aiErrors24h: number;
+    openTickets: number;
   };
   dailyActivity: DailyActivityPoint[];
   topSubjects: Array<{ subject: string; count: number }>;
@@ -238,6 +239,10 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 10);
 
+  const openTickets = await prisma.bugTicket
+    .count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } })
+    .catch(() => 0);
+
   return {
     kpis: {
       totalUsers,
@@ -252,6 +257,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
       avgScorePercent,
       aiCalls24h,
       aiErrors24h,
+      openTickets,
     },
     dailyActivity,
     topSubjects,

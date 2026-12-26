@@ -58,3 +58,18 @@ export const AdminSettingsPatchSchema = z.discriminatedUnion("action", [
     newPassword: z.string().min(10).max(128),
   }),
 ]);
+
+export const AdminTicketsQuerySchema = z.object({
+  status: z
+    .enum(["ALL", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"])
+    .optional()
+    .default("ALL"),
+  q: z.string().trim().max(120).optional().default(""),
+  page: z.coerce.number().int().min(1).max(1000).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});
+
+export const AdminTicketPatchSchema = z.object({
+  status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]).optional(),
+  adminNote: z.string().trim().max(1000).optional(),
+});

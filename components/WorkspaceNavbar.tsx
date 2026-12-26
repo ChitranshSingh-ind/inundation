@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/actions/auth";
+import { BugReportButton } from "@/components/BugReportButton";
 
 interface WorkspaceNavbarProps {
   userName: string;
@@ -58,6 +59,7 @@ export function WorkspaceNavbar({
         </nav>
 
         <div className="flex items-center gap-3">
+          <BugReportButton variant="desktop" />
           {isAdmin && (
             <Link
               href="/admin"
@@ -120,6 +122,12 @@ export function WorkspaceNavbar({
                 </li>
               );
             })}
+            <li>
+              <BugReportButton
+                variant="mobile"
+                onOpen={() => setMobileOpen(false)}
+              />
+            </li>
             {isAdmin && (
               <li>
                 <Link

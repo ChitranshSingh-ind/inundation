@@ -68,7 +68,7 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
     {
       label: "AI CALLS (24H)",
       value: data.kpis.aiCalls24h,
-      detail: `${data.kpis.aiErrors24h} error(s) in last 24h`,
+      detail: `${data.kpis.aiErrors24h} error(s) · ${data.kpis.openTickets} open ticket(s)`,
     },
     {
       label: "PAPER SCANS",

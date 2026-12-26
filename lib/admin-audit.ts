@@ -12,6 +12,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "CONTENT_DELETED",
   "ADMIN_PASSWORD_CHANGED",
   "ADMIN_PROFILE_UPDATED",
+  "TICKET_UPDATED",
+  "TICKET_DELETED",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];
@@ -22,6 +24,7 @@ export type AdminAuditTargetType =
   | "TEST"
   | "GRADE"
   | "SCHEDULE"
+  | "TICKET"
   | "ADMIN_SETTINGS";
 
 interface RecordAdminAuditInput {

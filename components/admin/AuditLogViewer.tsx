@@ -26,6 +26,8 @@ const ACTION_OPTIONS = [
   "CONTENT_DELETED",
   "ADMIN_PASSWORD_CHANGED",
   "ADMIN_PROFILE_UPDATED",
+  "TICKET_UPDATED",
+  "TICKET_DELETED",
 ];
 
 function formatMetadata(metadata: Record<string, unknown> | null): string {

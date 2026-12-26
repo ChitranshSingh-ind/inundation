@@ -38,6 +38,7 @@ model User {
   scheduleItems  ScheduleItem[]
   adminAuditLogs AdminAuditLog[] @relation("AdminActorLogs")
   aiUsageLogs    AiUsageLog[]
+  bugTickets     BugTicket[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 }
@@ -171,4 +172,48 @@ model ScheduleItem {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, startTime])
+}
+
+enum BugTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum BugTicketCategory {
+  BUG
+  AI_ERROR
+  UI
+  AUTH
+  OTHER
+}
+
+enum BugTicketSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model BugTicket {
+  id          String            @id @default(cuid())
+  userId      String?
+  userEmail   String
+  userName    String?
+  title       String
+  category    BugTicketCategory @default(BUG)
+  severity    BugTicketSeverity @default(MEDIUM)
+  pageUrl     String            @default("")
+  description String
+  userAgent   String?
+  status      BugTicketStatus   @default(OPEN)
+  adminNote   String?
+  notifiedVia Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

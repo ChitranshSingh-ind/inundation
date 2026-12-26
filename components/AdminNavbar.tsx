@@ -15,6 +15,7 @@ const ADMIN_LINKS = [
   { label: "Users", href: "/admin/users", exact: false },
   { label: "Activity", href: "/admin/activity", exact: false },
   { label: "Audit", href: "/admin/audit", exact: false },
+  { label: "Tickets", href: "/admin/tickets", exact: false },
   { label: "Settings", href: "/admin/settings", exact: false },
 ];
 
