@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 
 /**
- * Checks Auth.js v5 server session and returns verified userId or 401 JSON.
+ * Checks Auth.js v5 server session against the database and returns verified userId or 401/403 JSON.
  */
 export async function requireApiSession(): Promise<
   | { userId: string; errorResponse?: never }
@@ -18,5 +19,28 @@ export async function requireApiSession(): Promise<
     };
   }
 
-  return { userId: session.user.id };
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, suspendedAt: true },
+  });
+
+  if (!user) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Session is no longer valid. Please sign in again." },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (user.suspendedAt) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "This account has been suspended." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { userId: user.id };
 }

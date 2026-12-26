@@ -13,16 +13,13 @@ const buckets =
 globalForRateLimit.__inundationRateBuckets = buckets;
 
 /**
- * Sliding-window rate limiter keyed by authenticated userId + route.
- * Protects AI endpoints against request floods and quota exhaustion.
+ * Consumes one token from an in-memory sliding-window rate limiter.
  */
-export function checkRateLimit(
-  userId: string,
-  routeKey: string,
+export function consumeRateLimit(
+  key: string,
   maxRequests = 12,
   windowMs = 60_000
-): NextResponse | null {
-  const key = `${userId}:${routeKey}`;
+): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
 
@@ -32,6 +29,32 @@ export function checkRateLimit(
   if (entry.timestamps.length >= maxRequests) {
     const oldest = entry.timestamps[0] ?? now;
     const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    buckets.set(key, entry);
+    return { allowed: false, retryAfterSec };
+  }
+
+  entry.timestamps.push(now);
+  buckets.set(key, entry);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+/**
+ * Sliding-window rate limiter keyed by authenticated userId + route.
+ * Protects AI and admin endpoints against request floods and quota exhaustion.
+ */
+export function checkRateLimit(
+  userId: string,
+  routeKey: string,
+  maxRequests = 12,
+  windowMs = 60_000
+): NextResponse | null {
+  const { allowed, retryAfterSec } = consumeRateLimit(
+    `${userId}:${routeKey}`,
+    maxRequests,
+    windowMs
+  );
+
+  if (!allowed) {
     return NextResponse.json(
       {
         error: `Rate limit reached for ${routeKey}. Please wait ${retryAfterSec}s before trying again.`,
@@ -43,7 +66,5 @@ export function checkRateLimit(
     );
   }
 
-  entry.timestamps.push(now);
-  buckets.set(key, entry);
   return null;
 }

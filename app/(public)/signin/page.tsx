@@ -2,6 +2,8 @@ import Link from "next/link";
 import { signInWithCredentialsAction } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
+import { isSafeRelativePath } from "@/lib/admin-auth";
+
 const ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: "Invalid email or password. Please check your credentials and try again.",
   OAuthAccountNotLinked: "This email is already associated with another sign-in method.",
@@ -11,7 +13,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 interface SignInPageProps {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
@@ -19,6 +21,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const errorMessage = params.error
     ? ERROR_MESSAGES[params.error] ?? ERROR_MESSAGES.Default
     : null;
+  const safeCallbackUrl = isSafeRelativePath(params.callbackUrl)
+    ? params.callbackUrl.trim()
+    : "";
 
   return (
     <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-6 py-16 lg:px-8">
@@ -51,6 +56,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         )}
 
         <form action={signInWithCredentialsAction} className="mt-6 space-y-4">
+          {safeCallbackUrl && (
+            <input type="hidden" name="callbackUrl" value={safeCallbackUrl} />
+          )}
           <label className="block">
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
               EMAIL

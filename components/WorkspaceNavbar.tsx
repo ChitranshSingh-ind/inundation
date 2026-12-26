@@ -8,6 +8,7 @@ import { signOutAction } from "@/actions/auth";
 interface WorkspaceNavbarProps {
   userName: string;
   userEmail: string;
+  isAdmin?: boolean;
 }
 
 const WORKSPACE_LINKS = [
@@ -18,7 +19,11 @@ const WORKSPACE_LINKS = [
 ];
 
 /** Authenticated student workspace topbar with active route indicator and sign-out. */
-export function WorkspaceNavbar({ userName, userEmail }: WorkspaceNavbarProps) {
+export function WorkspaceNavbar({
+  userName,
+  userEmail,
+  isAdmin = false,
+}: WorkspaceNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -53,6 +58,14 @@ export function WorkspaceNavbar({ userName, userEmail }: WorkspaceNavbarProps) {
         </nav>
 
         <div className="flex items-center gap-3">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="hidden rounded-[4px] border border-[#D94E2A] bg-[#FAF8F4] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#D94E2A] transition-colors duration-150 hover:bg-[#D94E2A] hover:text-[#FAF8F4] sm:inline-flex"
+            >
+              ADMIN
+            </Link>
+          )}
           <div className="hidden text-right sm:block">
             <p className="text-xs font-medium text-[#1A1A18]">{userName}</p>
             <p className="font-mono text-[10px] text-[#5C5A54]">{userEmail}</p>
@@ -107,6 +120,17 @@ export function WorkspaceNavbar({ userName, userEmail }: WorkspaceNavbarProps) {
                 </li>
               );
             })}
+            {isAdmin && (
+              <li>
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="block py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[#D94E2A] hover:underline"
+                >
+                  Admin Panel →
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       )}

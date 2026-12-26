@@ -14,21 +14,46 @@ enum ScheduleCategory {
   PROTECTED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
-  id            String          @id @default(cuid())
-  name          String?
-  email         String          @unique
-  emailVerified DateTime?
-  image         String?
-  passwordHash  String?
-  accounts      Account[]
-  sessions      Session[]
-  scanAnalyses  ScanAnalysis[]
-  practiceTests PracticeTest[]
+  id             String          @id @default(cuid())
+  name           String?
+  email          String          @unique
+  emailVerified  DateTime?
+  image          String?
+  passwordHash   String?
+  role           UserRole        @default(USER)
+  suspendedAt    DateTime?
+  accounts       Account[]
+  sessions       Session[]
+  scanAnalyses   ScanAnalysis[]
+  practiceTests  PracticeTest[]
   gradedAttempts GradedAttempt[]
-  scheduleItems ScheduleItem[]
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  scheduleItems  ScheduleItem[]
+  adminAuditLogs AdminAuditLog[] @relation("AdminActorLogs")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AdminActorLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
 }
 
 model Account {

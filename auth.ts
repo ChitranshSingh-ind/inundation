@@ -3,9 +3,11 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import type { UserRole } from "@prisma/client";
 import { z } from "zod";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 const CredentialsSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
@@ -41,6 +43,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const parsed = CredentialsSchema.safeParse(rawCredentials);
         if (!parsed.success) return null;
 
+        const throttle = consumeRateLimit(
+          `login:${parsed.data.email}`,
+          10,
+          5 * 60_000
+        );
+        if (!throttle.allowed) return null;
+
         const envEmail = process.env.AUDITOR_EMAIL?.trim().toLowerCase();
         const envPassword = process.env.AUDITOR_PASSWORD;
         if (
@@ -53,14 +62,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             id: "auditor_hecker_01",
             email: envEmail,
             name: "Security Auditor",
+            role: "USER" as UserRole,
           };
         }
 
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            passwordHash: true,
+            role: true,
+            suspendedAt: true,
+          },
         });
 
-        if (!user?.passwordHash) return null;
+        if (!user?.passwordHash || user.suspendedAt) return null;
         if (!verifyPassword(parsed.data.password, user.passwordHash)) {
           return null;
         }
@@ -69,6 +87,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           email: user.email,
           name: user.name,
+          role: user.role,
         };
       },
     }),
@@ -77,15 +96,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/signin",
   },
   callbacks: {
-    jwt({ token, user }) {
+    async signIn({ user, account }) {
+      if (account?.provider !== "credentials" && user.email) {
+        const existing = await prisma.user.findUnique({
+          where: { email: user.email.toLowerCase() },
+          select: { suspendedAt: true },
+        });
+        if (existing?.suspendedAt) {
+          return false;
+        }
+      }
+      return true;
+    },
+    async jwt({ token, user }) {
       if (user?.id) {
         token.id = user.id;
+        if (user.role) {
+          token.role = user.role;
+        } else {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { role: true },
+          });
+          token.role = dbUser?.role ?? "USER";
+        }
       }
       return token;
     },
     session({ session, token }) {
       if (session.user && typeof token.id === "string") {
         session.user.id = token.id;
+        session.user.role = token.role === "ADMIN" ? "ADMIN" : "USER";
       }
       return session;
     },

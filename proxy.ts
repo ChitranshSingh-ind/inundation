@@ -12,6 +12,11 @@ export function proxy(request: NextRequest) {
   );
 
   if (!hasSessionCookie) {
+    if (request.nextUrl.pathname.startsWith("/admin")) {
+      const signInUrl = new URL("/signin", request.url);
+      signInUrl.searchParams.set("callbackUrl", "/admin");
+      return NextResponse.redirect(signInUrl);
+    }
     return NextResponse.redirect(new URL("/", request.url));
   }
 
@@ -19,5 +24,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/scan/:path*", "/tests/:path*", "/grade/:path*", "/schedule/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/scan/:path*",
+    "/tests/:path*",
+    "/grade/:path*",
+    "/schedule/:path*",
+  ],
 };
