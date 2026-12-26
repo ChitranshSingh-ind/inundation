@@ -6,7 +6,8 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
+export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB per file
+export const MAX_TOTAL_IMAGE_BYTES = 20 * 1024 * 1024; // 20 MB combined per request
 export const MAX_IMAGES_PER_REQUEST = 5;
 
 export interface ValidatedImage {
@@ -40,7 +41,8 @@ function matchesMagicBytes(buf: Buffer, mime: string): boolean {
 }
 
 /**
- * Validates uploaded image files for type (JPEG/PNG/WebP), magic bytes, and 8 MB cap.
+ * Validates uploaded image files for type (JPEG/PNG/WebP), magic bytes,
+ * 8 MB per-file cap, and 20 MB combined request cap.
  */
 export async function validateUploadedImages(
   files: File[]
@@ -67,6 +69,7 @@ export async function validateUploadedImages(
   }
 
   const images: ValidatedImage[] = [];
+  let totalBytes = 0;
 
   for (const file of files) {
     if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
@@ -83,9 +86,7 @@ export async function validateUploadedImages(
     if (file.size > MAX_IMAGE_BYTES) {
       return {
         errorResponse: NextResponse.json(
-          {
-            error: `File "${file.name}" exceeds the 8 MB size limit.`,
-          },
+          { error: `File "${file.name}" exceeds the 8 MB size limit.` },
           { status: 413 }
         ),
       };
@@ -96,6 +97,16 @@ export async function validateUploadedImages(
       return {
         errorResponse: NextResponse.json(
           { error: `File "${file.name}" exceeds the 8 MB size limit.` },
+          { status: 413 }
+        ),
+      };
+    }
+
+    totalBytes += buffer.byteLength;
+    if (totalBytes > MAX_TOTAL_IMAGE_BYTES) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Combined upload size exceeds the 20 MB per-request limit." },
           { status: 413 }
         ),
       };

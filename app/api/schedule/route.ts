@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiSession } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { ScheduleUpdateRequestSchema } from "@/lib/schemas";
 import { DEFAULT_SCHEDULE_BLOCKS, ScheduleBlock } from "@/lib/study-types";
 
@@ -14,7 +15,10 @@ export async function GET() {
   });
 
   if (items.length === 0) {
-    return NextResponse.json({ blocks: DEFAULT_SCHEDULE_BLOCKS });
+    return NextResponse.json({
+      blocks: DEFAULT_SCHEDULE_BLOCKS,
+      isSample: true,
+    });
   }
 
   const blocks: ScheduleBlock[] = items.map((item) => ({
@@ -24,14 +28,21 @@ export async function GET() {
     title: item.title,
     detail: item.detail,
     category: item.category,
+    dayOfWeek: item.dayOfWeek,
+    priority: (["P1", "P2", "P3"].includes(item.priority)
+      ? item.priority
+      : "P2") as "P1" | "P2" | "P3",
   }));
 
-  return NextResponse.json({ blocks });
+  return NextResponse.json({ blocks, isSample: false });
 }
 
 export async function PUT(request: Request) {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
+
+  const rateLimited = checkRateLimit(authResult.userId, "/api/schedule", 40, 60_000);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {
@@ -62,10 +73,10 @@ export async function PUT(request: Request) {
         title: blk.title,
         detail: blk.detail,
         category: blk.category,
-        dayOfWeek: "DAILY",
+        dayOfWeek: blk.dayOfWeek || "DAILY",
         startTime: blk.startTime,
         endTime: blk.endTime,
-        priority: blk.category === "REVISION" ? "P1" : "P2",
+        priority: blk.priority || (blk.category === "REVISION" ? "P1" : "P2"),
       })),
     }),
   ]);
@@ -82,7 +93,11 @@ export async function PUT(request: Request) {
     title: item.title,
     detail: item.detail,
     category: item.category,
+    dayOfWeek: item.dayOfWeek,
+    priority: (["P1", "P2", "P3"].includes(item.priority)
+      ? item.priority
+      : "P2") as "P1" | "P2" | "P3",
   }));
 
-  return NextResponse.json({ blocks });
+  return NextResponse.json({ blocks, isSample: false });
 }

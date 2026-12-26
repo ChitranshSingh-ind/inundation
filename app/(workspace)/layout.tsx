@@ -11,7 +11,7 @@ export default async function WorkspaceLayout({
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect("/");
+    redirect("/signin?callbackUrl=/scan");
   }
 
   const dbUser = await prisma.user.findUnique({
@@ -20,6 +20,7 @@ export default async function WorkspaceLayout({
       name: true,
       email: true,
       role: true,
+      tokenVersion: true,
       suspendedAt: true,
     },
   });
@@ -28,8 +29,14 @@ export default async function WorkspaceLayout({
     redirect("/signin?error=Default");
   }
 
+  const sessionTokenVersion =
+    typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : 0;
+  if (sessionTokenVersion !== dbUser.tokenVersion) {
+    redirect("/signin?callbackUrl=/scan");
+  }
+
   if (dbUser.suspendedAt) {
-    redirect("/signin?error=AccessDenied");
+    redirect("/signin?error=Suspended");
   }
 
   return (

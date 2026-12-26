@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { ADMIN_AUDIT_ACTIONS } from "@/lib/admin-audit";
 
+export const AdminIdParamSchema = z.string().trim().min(1).max(64);
+
 export const AdminUsersQuerySchema = z.object({
   q: z.string().trim().max(120).optional().default(""),
   role: z.enum(["ALL", "USER", "ADMIN"]).optional().default("ALL"),
@@ -25,16 +27,19 @@ export const AdminUserPatchSchema = z.discriminatedUnion("action", [
     action: z.literal("resetPassword"),
     newPassword: z.string().min(10).max(128),
   }),
+  z.object({
+    action: z.literal("revokeSessions"),
+  }),
 ]);
 
 export const AdminActivityQuerySchema = z.object({
-  type: z.enum(["scans", "tests", "grades"]).optional().default("scans"),
+  type: z.enum(["scans", "tests", "grades", "schedules"]).optional().default("scans"),
   q: z.string().trim().max(120).optional().default(""),
   page: z.coerce.number().int().min(1).max(1000).optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
 });
 
-export const AdminActivityTypeParamSchema = z.enum(["scan", "test", "grade"]);
+export const AdminActivityTypeParamSchema = z.enum(["scan", "test", "grade", "schedule"]);
 
 export const AdminAuditQuerySchema = z.object({
   action: z.enum(ADMIN_AUDIT_ACTIONS).optional(),

@@ -10,6 +10,7 @@ export interface AdminUserDetail {
   name: string | null;
   email: string;
   emailVerified: string | null;
+  lastSignInAt: string | null;
   role: "USER" | "ADMIN";
   suspendedAt: string | null;
   hasPassword: boolean;
@@ -62,6 +63,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
   const [reason, setReason] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");
+  const [confirmRoleAction, setConfirmRoleAction] = useState(false);
+  const [confirmSuspendAction, setConfirmSuspendAction] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -99,25 +102,87 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
     }
   };
 
+  const handleDeleteContent = async (
+    type: "scan" | "test" | "grade" | "schedule",
+    id: string
+  ) => {
+    setBusy(`del-${id}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/activity/${type}/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Could not delete item.");
+      }
+      setUser((prev) => ({
+        ...prev,
+        counts: {
+          scans: type === "scan" ? Math.max(0, prev.counts.scans - 1) : prev.counts.scans,
+          tests: type === "test" ? Math.max(0, prev.counts.tests - 1) : prev.counts.tests,
+          grades: type === "grade" ? Math.max(0, prev.counts.grades - 1) : prev.counts.grades,
+          schedule:
+            type === "schedule" ? Math.max(0, prev.counts.schedule - 1) : prev.counts.schedule,
+        },
+        scanAnalyses:
+          type === "scan" ? prev.scanAnalyses.filter((s) => s.id !== id) : prev.scanAnalyses,
+        practiceTests:
+          type === "test" ? prev.practiceTests.filter((t) => t.id !== id) : prev.practiceTests,
+        gradedAttempts:
+          type === "grade"
+            ? prev.gradedAttempts.filter((g) => g.id !== id)
+            : prev.gradedAttempts,
+        scheduleItems:
+          type === "schedule"
+            ? prev.scheduleItems.filter((item) => item.id !== id)
+            : prev.scheduleItems,
+      }));
+      setNotice("Record removed and logged to audit history.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleToggleSuspend = async () => {
     if (user.suspendedAt) {
       await patchUser({ action: "unsuspend" }, "suspend", "Account restored to active status.");
+      setConfirmSuspendAction(false);
+    } else if (!confirmSuspendAction) {
+      setConfirmSuspendAction(true);
     } else {
       const ok = await patchUser(
         { action: "suspend", reason: reason.trim() || undefined },
         "suspend",
-        "Account suspended immediately."
+        "Account suspended and active sessions revoked."
       );
-      if (ok) setReason("");
+      if (ok) {
+        setReason("");
+        setConfirmSuspendAction(false);
+      }
     }
   };
 
   const handleRoleToggle = async () => {
+    if (!confirmRoleAction) {
+      setConfirmRoleAction(true);
+      return;
+    }
     const nextRole = user.role === "ADMIN" ? "USER" : "ADMIN";
-    await patchUser(
+    const ok = await patchUser(
       { action: "setRole", role: nextRole },
       "role",
-      `Role updated to ${nextRole}.`
+      `Role updated to ${nextRole} and active sessions revoked.`
+    );
+    if (ok) setConfirmRoleAction(false);
+  };
+
+  const handleRevokeSessions = async () => {
+    await patchUser(
+      { action: "revokeSessions" },
+      "revoke",
+      "All active sessions for this user have been revoked."
     );
   };
 
@@ -130,7 +195,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
     const ok = await patchUser(
       { action: "resetPassword", newPassword },
       "password",
-      "Password reset and saved in database."
+      "Password reset (async scrypt hash) and active sessions revoked."
     );
     if (ok) setNewPassword("");
   };
@@ -235,19 +300,25 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             </div>
           </dl>
 
-          <div className="border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
+          <div className="space-y-1 border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
             <p>
-              PASSWORD LOGIN: {user.hasPassword ? "ENABLED" : "NOT SET"} · LINKED OAUTH:{" "}
+              PASSWORD LOGIN: {user.hasPassword ? "ENABLED" : "NOT SET"} · EMAIL VERIFIED:{" "}
+              {user.emailVerified ? "YES" : "NO"} · OAUTH:{" "}
               {user.providers.length > 0
                 ? user.providers.map((p) => p.provider.toUpperCase()).join(", ")
                 : "NONE"}
             </p>
-            <p className="mt-1">
-              JOINED: {new Date(user.createdAt).toLocaleString("en-US")}
-              {user.suspendedAt
-                ? ` · SUSPENDED: ${new Date(user.suspendedAt).toLocaleString("en-US")}`
-                : ""}
+            <p>
+              JOINED: {new Date(user.createdAt).toLocaleString("en-US")} · LAST SIGN-IN:{" "}
+              {user.lastSignInAt
+                ? new Date(user.lastSignInAt).toLocaleString("en-US")
+                : "NOT RECORDED"}
             </p>
+            {user.suspendedAt && (
+              <p className="text-[#D94E2A]">
+                SUSPENDED AT: {new Date(user.suspendedAt).toLocaleString("en-US")}
+              </p>
+            )}
           </div>
         </section>
 
@@ -269,62 +340,114 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
               />
             )}
-            <button
-              type="button"
-              disabled={isSelf || busy === "suspend"}
-              onClick={handleToggleSuspend}
-              className="w-full rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-            >
-              {busy === "suspend"
-                ? "UPDATING..."
-                : user.suspendedAt
-                  ? "UNSUSPEND ACCOUNT"
-                  : "SUSPEND ACCOUNT"}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={isSelf || busy === "suspend"}
+                onClick={handleToggleSuspend}
+                className="flex-1 rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {busy === "suspend"
+                  ? "UPDATING..."
+                  : user.suspendedAt
+                    ? "UNSUSPEND ACCOUNT"
+                    : confirmSuspendAction
+                      ? "CONFIRM SUSPEND"
+                      : "SUSPEND ACCOUNT"}
+              </button>
+              {confirmSuspendAction && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmSuspendAction(false)}
+                  className="rounded-[4px] border border-[#DCD8CF] px-2.5 py-2 font-mono text-[11px] text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                >
+                  CANCEL
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
             <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
               Role Access
             </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={(isSelf && user.role === "ADMIN") || busy === "role"}
+                onClick={handleRoleToggle}
+                className="flex-1 rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#D94E2A] hover:border-[#D94E2A] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {busy === "role"
+                  ? "UPDATING..."
+                  : confirmRoleAction
+                    ? `CONFIRM ${user.role === "ADMIN" ? "DEMOTE" : "PROMOTE"}`
+                    : user.role === "ADMIN"
+                      ? "DEMOTE TO USER"
+                      : "PROMOTE TO ADMIN"}
+              </button>
+              {confirmRoleAction && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRoleAction(false)}
+                  className="rounded-[4px] border border-[#DCD8CF] px-2.5 py-2 font-mono text-[11px] text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                >
+                  CANCEL
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              Active Sessions
+            </p>
             <button
               type="button"
-              disabled={(isSelf && user.role === "ADMIN") || busy === "role"}
-              onClick={handleRoleToggle}
-              className="w-full rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#D94E2A] hover:border-[#D94E2A] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              disabled={busy === "revoke"}
+              onClick={handleRevokeSessions}
+              className="w-full rounded-[4px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer"
             >
-              {busy === "role"
-                ? "UPDATING..."
-                : user.role === "ADMIN"
-                  ? "DEMOTE TO USER"
-                  : "PROMOTE TO ADMIN"}
+              {busy === "revoke" ? "REVOKING..." : "FORCE SIGN OUT ALL SESSIONS"}
             </button>
           </div>
 
-          <form
-            onSubmit={handleResetPassword}
-            className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4"
-          >
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
               Reset Password (DB scrypt hash)
-            </label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={10}
-              required
-              placeholder="New password (min 10 chars)"
-              className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={busy === "password"}
-              className="w-full rounded-[4px] bg-[#1A1A18] px-3 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] disabled:opacity-40 cursor-pointer"
-            >
-              {busy === "password" ? "SAVING..." : "SET NEW PASSWORD"}
-            </button>
-          </form>
+            </p>
+            {isSelf ? (
+              <p className="text-xs leading-relaxed text-[#5C5A54]">
+                Use{" "}
+                <Link
+                  href="/admin/settings"
+                  className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                >
+                  Admin Settings
+                </Link>{" "}
+                to rotate your own password with current-password verification.
+              </p>
+            ) : (
+              <form onSubmit={handleResetPassword} className="space-y-2">
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  minLength={10}
+                  required
+                  placeholder="New password (min 10 chars)"
+                  className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy === "password"}
+                  className="w-full rounded-[4px] bg-[#1A1A18] px-3 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] disabled:opacity-40 cursor-pointer"
+                >
+                  {busy === "password" ? "SAVING..." : "SET NEW PASSWORD"}
+                </button>
+              </form>
+            )}
+          </div>
 
           {!isSelf && (
             <div className="space-y-2 border-t border-dashed border-[#D94E2A]/60 pt-4">
@@ -379,16 +502,22 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             ) : (
               <ul className="divide-y divide-[#DCD8CF]">
                 {user.scanAnalyses.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between py-3 text-sm">
+                  <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
                       <strong className="font-medium text-[#1A1A18]">{s.subject}</strong>{" "}
                       <span className="font-mono text-xs text-[#5C5A54]">
-                        · {s.topicCount} topic(s)
+                        · {s.topicCount} topic(s) ·{" "}
+                        {new Date(s.createdAt).toLocaleDateString("en-US")}
                       </span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#5C5A54]">
-                      {new Date(s.createdAt).toLocaleDateString("en-US")}
-                    </span>
+                    <button
+                      type="button"
+                      disabled={busy === `del-${s.id}`}
+                      onClick={() => handleDeleteContent("scan", s.id)}
+                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                    >
+                      DELETE
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -400,16 +529,21 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             ) : (
               <ul className="divide-y divide-[#DCD8CF]">
                 {user.practiceTests.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between py-3 text-sm">
+                  <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
                       <strong className="font-medium text-[#1A1A18]">{t.title}</strong>{" "}
                       <span className="font-mono text-xs text-[#5C5A54]">
                         · {t.subject} · {t.difficulty} · {t.totalMarks}m
                       </span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#5C5A54]">
-                      {new Date(t.createdAt).toLocaleDateString("en-US")}
-                    </span>
+                    <button
+                      type="button"
+                      disabled={busy === `del-${t.id}`}
+                      onClick={() => handleDeleteContent("test", t.id)}
+                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                    >
+                      DELETE
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -421,16 +555,21 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             ) : (
               <ul className="divide-y divide-[#DCD8CF]">
                 {user.gradedAttempts.map((g) => (
-                  <li key={g.id} className="flex items-center justify-between py-3 text-sm">
+                  <li key={g.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
                       <strong className="font-medium text-[#1A1A18]">{g.paperTitle}</strong>{" "}
                       <span className="font-mono text-xs text-[#D94E2A]">
                         · {g.score}/{g.total}
                       </span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#5C5A54]">
-                      {new Date(g.createdAt).toLocaleDateString("en-US")}
-                    </span>
+                    <button
+                      type="button"
+                      disabled={busy === `del-${g.id}`}
+                      onClick={() => handleDeleteContent("grade", g.id)}
+                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                    >
+                      DELETE
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -442,16 +581,27 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             ) : (
               <ul className="divide-y divide-[#DCD8CF]">
                 {user.scheduleItems.map((item) => (
-                  <li key={item.id} className="flex items-center justify-between py-3 text-sm">
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                  >
                     <span>
                       <span className="font-mono text-xs text-[#5C5A54]">
                         {item.startTime}–{item.endTime}
                       </span>{" "}
                       <strong className="ml-2 font-medium text-[#1A1A18]">{item.title}</strong>
+                      <span className="ml-2 rounded-[2px] border border-[#DCD8CF] px-1.5 py-0.5 font-mono text-[10px] text-[#5C5A54]">
+                        {item.category}
+                      </span>
                     </span>
-                    <span className="rounded-[2px] border border-[#DCD8CF] px-1.5 py-0.5 font-mono text-[10px] text-[#5C5A54]">
-                      {item.category}
-                    </span>
+                    <button
+                      type="button"
+                      disabled={busy === `del-${item.id}`}
+                      onClick={() => handleDeleteContent("schedule", item.id)}
+                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                    >
+                      DELETE
+                    </button>
                   </li>
                 ))}
               </ul>

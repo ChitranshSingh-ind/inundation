@@ -11,6 +11,7 @@ interface AdminUserRow {
   email: string;
   role: "USER" | "ADMIN";
   suspendedAt: string | null;
+  lastSignInAt: string | null;
   hasPassword: boolean;
   providers: string[];
   counts: {
@@ -127,6 +128,7 @@ export function UsersManager() {
             aria-label="Filter by role"
             value={roleFilter}
             onChange={(e) => {
+              setLoading(true);
               setPage(1);
               setRoleFilter(e.target.value as "ALL" | "USER" | "ADMIN");
             }}
@@ -141,6 +143,7 @@ export function UsersManager() {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
+              setLoading(true);
               setPage(1);
               setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "SUSPENDED");
             }}
@@ -158,7 +161,7 @@ export function UsersManager() {
 
       {!loading && (
         <div className="overflow-x-auto rounded-sm border border-[#1A1A18] bg-[#FAF8F4] shadow-[3px_3px_0px_#1A1A18]">
-          <table className="w-full min-w-[780px] text-left">
+          <table className="w-full min-w-[840px] text-left">
             <thead className="border-b border-[#1A1A18] bg-[#F7F5F0]">
               <tr className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
                 <th className="px-4 py-3">User</th>
@@ -166,6 +169,7 @@ export function UsersManager() {
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">S / T / G / Sch</th>
+                <th className="px-4 py-3">Last Sign-In</th>
                 <th className="px-4 py-3">Joined</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
@@ -174,7 +178,7 @@ export function UsersManager() {
               {users.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-4 py-10 text-center font-mono text-xs text-[#5C5A54]"
                   >
                     NO MATCHING USERS FOUND.
@@ -222,6 +226,14 @@ export function UsersManager() {
                       {user.counts.schedule}
                     </td>
                     <td className="px-4 py-3.5 font-mono text-[11px] text-[#5C5A54]">
+                      {user.lastSignInAt
+                        ? new Date(user.lastSignInAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#5C5A54]">
                       {new Date(user.createdAt).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
@@ -252,7 +264,10 @@ export function UsersManager() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.max(1, p - 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             ← PREV
@@ -260,7 +275,10 @@ export function UsersManager() {
           <button
             type="button"
             disabled={page >= pagination.totalPages}
-            onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.min(pagination.totalPages, p + 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             NEXT →

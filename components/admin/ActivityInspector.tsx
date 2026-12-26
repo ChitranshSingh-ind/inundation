@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react";
 import { EditorialError, EditorialLoading } from "@/components/EditorialUI";
 
-type ActivityTab = "scans" | "tests" | "grades";
+type ActivityTab = "scans" | "tests" | "grades" | "schedules";
 
 interface ActivityItem {
   id: string;
@@ -16,11 +16,147 @@ interface ActivityItem {
   createdAt: string;
 }
 
-const DELETE_TYPE_MAP: Record<ActivityTab, "scan" | "test" | "grade"> = {
+const DELETE_TYPE_MAP: Record<ActivityTab, "scan" | "test" | "grade" | "schedule"> = {
   scans: "scan",
   tests: "test",
   grades: "grade",
+  schedules: "schedule",
 };
+
+const TAB_LABELS: Record<ActivityTab, string> = {
+  scans: "Scans",
+  tests: "Practice Tests",
+  grades: "Graded Attempts",
+  schedules: "Schedules",
+};
+
+function FormattedPayload({ tab, payload }: { tab: ActivityTab; payload: unknown }) {
+  if (tab === "scans" && Array.isArray(payload)) {
+    return (
+      <div className="mt-4 divide-y divide-dashed divide-[#DCD8CF] rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0]">
+        {payload.map((t, idx) => {
+          const item = t as {
+            index?: string;
+            subject?: string;
+            topic?: string;
+            priority?: string;
+            spottedMistakes?: string;
+          };
+          return (
+            <div key={idx} className="p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="font-medium text-[#1A1A18]">
+                  {item.index ?? String(idx + 1).padStart(2, "0")}. {item.topic ?? "Topic"}
+                </strong>
+                <span className="font-mono text-[10px] font-semibold text-[#D94E2A]">
+                  {item.priority ?? "MED"}
+                </span>
+              </div>
+              {item.spottedMistakes && (
+                <p className="mt-1 text-[#5C5A54]">{item.spottedMistakes}</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (tab === "tests" && Array.isArray(payload)) {
+    return (
+      <div className="mt-4 divide-y divide-dashed divide-[#DCD8CF] rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0]">
+        {payload.map((q, idx) => {
+          const item = q as {
+            number?: string;
+            type?: string;
+            marks?: number;
+            prompt?: string;
+            options?: string[];
+          };
+          return (
+            <div key={idx} className="p-3 text-xs">
+              <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#5C5A54]">
+                <span>
+                  Q{item.number ?? idx + 1} · {item.type ?? "SHORT"}
+                </span>
+                <span>[{item.marks ?? 0} marks]</span>
+              </div>
+              <p className="mt-1 text-[#1A1A18]">{item.prompt}</p>
+              {Array.isArray(item.options) && item.options.length > 0 && (
+                <p className="mt-1 font-mono text-[10px] text-[#5C5A54]">
+                  {item.options.join("  |  ")}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (tab === "grades" && payload && typeof payload === "object") {
+    const obj = payload as {
+      feedback?: Array<{ number?: string; earned?: number; maxMarks?: number; errorType?: string; feedback?: string }>;
+      improvementPlan?: string[];
+    };
+    return (
+      <div className="mt-4 space-y-3 rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-4 text-xs">
+        {Array.isArray(obj.feedback) && (
+          <ul className="divide-y divide-dashed divide-[#DCD8CF]">
+            {obj.feedback.map((row, idx) => (
+              <li key={idx} className="py-2 first:pt-0">
+                <span className="font-mono font-semibold text-[#1A1A18]">
+                  Q{row.number ?? idx + 1} ({row.earned ?? 0}/{row.maxMarks ?? 0})
+                </span>{" "}
+                <span className="ml-1 font-mono text-[10px] text-[#D94E2A]">
+                  [{row.errorType ?? "CHECK"}]
+                </span>
+                <p className="mt-0.5 text-[#5C5A54]">{row.feedback}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {Array.isArray(obj.improvementPlan) && obj.improvementPlan.length > 0 && (
+          <div className="border-t border-[#DCD8CF] pt-2">
+            <p className="font-mono text-[10px] font-semibold uppercase text-[#5C5A54]">
+              Improvement Plan
+            </p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[#1A1A18]">
+              {obj.improvementPlan.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (tab === "schedules" && payload && typeof payload === "object") {
+    const obj = payload as {
+      detail?: string;
+      category?: string;
+      dayOfWeek?: string;
+      priority?: string;
+      startTime?: string;
+      endTime?: string;
+    };
+    return (
+      <div className="mt-4 rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-4 font-mono text-xs text-[#1A1A18]">
+        <p>
+          {obj.startTime}–{obj.endTime} · {obj.category} · {obj.dayOfWeek} · {obj.priority}
+        </p>
+        {obj.detail && <p className="mt-1 font-sans text-[#5C5A54]">{obj.detail}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <pre className="mt-4 max-h-80 overflow-auto rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-4 font-mono text-[11px] leading-relaxed text-[#1A1A18]">
+      {JSON.stringify(payload, null, 2)}
+    </pre>
+  );
+}
 
 export function ActivityInspector() {
   const [tab, setTab] = useState<ActivityTab>("scans");
@@ -62,6 +198,9 @@ export function ActivityInspector() {
         setItems(data.items);
         setTotal(data.pagination.total);
         setTotalPages(data.pagination.totalPages);
+        if (page > data.pagination.totalPages) {
+          setPage(data.pagination.totalPages);
+        }
         setError(null);
       })
       .catch((err) => {
@@ -91,7 +230,11 @@ export function ActivityInspector() {
       setConfirmDeleteId(null);
       setExpandedId((prev) => (prev === id ? null : prev));
       setLoading(true);
-      setRefreshTick((t) => t + 1);
+      if (items.length === 1 && page > 1) {
+        setPage((p) => p - 1);
+      } else {
+        setRefreshTick((t) => t + 1);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Deletion failed.");
     } finally {
@@ -103,11 +246,12 @@ export function ActivityInspector() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
-          {(["scans", "tests", "grades"] as ActivityTab[]).map((t) => (
+          {(["scans", "tests", "grades", "schedules"] as ActivityTab[]).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => {
+                setLoading(true);
                 setTab(t);
                 setPage(1);
                 setExpandedId(null);
@@ -119,7 +263,7 @@ export function ActivityInspector() {
                   : "border-[#DCD8CF] bg-[#F7F5F0] text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18]"
               }`}
             >
-              {t === "scans" ? "Scans" : t === "tests" ? "Practice Tests" : "Graded Attempts"}
+              {TAB_LABELS[t]}
             </button>
           ))}
         </div>
@@ -127,6 +271,7 @@ export function ActivityInspector() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setLoading(true);
             setPage(1);
             setSearchQuery(queryInput.trim());
           }}
@@ -230,11 +375,7 @@ export function ActivityInspector() {
                       </div>
                     </div>
 
-                    {expanded && (
-                      <pre className="mt-4 max-h-80 overflow-auto rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-4 font-mono text-[11px] leading-relaxed text-[#1A1A18]">
-                        {JSON.stringify(item.payload, null, 2)}
-                      </pre>
-                    )}
+                    {expanded && <FormattedPayload tab={tab} payload={item.payload} />}
                   </li>
                 );
               })}
@@ -251,7 +392,10 @@ export function ActivityInspector() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.max(1, p - 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             ← PREV
@@ -259,7 +403,10 @@ export function ActivityInspector() {
           <button
             type="button"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.min(totalPages, p + 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             NEXT →

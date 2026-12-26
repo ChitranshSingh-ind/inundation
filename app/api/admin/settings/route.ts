@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { recordAdminAudit } from "@/lib/admin-audit";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { AdminSettingsPatchSchema } from "@/lib/admin-schemas";
-import { hashPassword, verifyPassword } from "@/lib/password";
+import { hashPasswordAsync, verifyPasswordAsync } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -31,18 +31,23 @@ export async function PATCH(request: Request) {
   const payload = parsed.data;
 
   if (payload.action === "updateProfile") {
-    const updated = await prisma.user.update({
-      where: { id: authResult.admin.id },
-      data: { name: payload.name },
-      select: { id: true, name: true, email: true },
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const row = await tx.user.update({
+        where: { id: authResult.admin.id },
+        data: { name: payload.name },
+        select: { id: true, name: true, email: true },
+      });
 
-    await recordAdminAudit({
-      actor: authResult.admin,
-      action: "ADMIN_PROFILE_UPDATED",
-      targetType: "ADMIN_SETTINGS",
-      targetId: updated.id,
-      metadata: { name: updated.name },
+      await recordAdminAudit({
+        actor: authResult.admin,
+        action: "ADMIN_PROFILE_UPDATED",
+        targetType: "ADMIN_SETTINGS",
+        targetId: row.id,
+        metadata: { name: row.name },
+        tx,
+      });
+
+      return row;
     });
 
     return NextResponse.json({ ok: true, name: updated.name });
@@ -68,26 +73,34 @@ export async function PATCH(request: Request) {
     );
   }
 
-  if (!verifyPassword(payload.currentPassword, dbUser.passwordHash)) {
+  const valid = await verifyPasswordAsync(payload.currentPassword, dbUser.passwordHash);
+  if (!valid) {
     return NextResponse.json(
       { error: "Current password is incorrect." },
       { status: 400 }
     );
   }
 
-  const newHash = hashPassword(payload.newPassword);
-  await prisma.user.update({
-    where: { id: dbUser.id },
-    data: { passwordHash: newHash },
-    select: { id: true },
+  const newHash = await hashPasswordAsync(payload.newPassword);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: dbUser.id },
+      data: {
+        passwordHash: newHash,
+        tokenVersion: { increment: 1 },
+      },
+      select: { id: true },
+    });
+
+    await recordAdminAudit({
+      actor: authResult.admin,
+      action: "ADMIN_PASSWORD_CHANGED",
+      targetType: "ADMIN_SETTINGS",
+      targetId: dbUser.id,
+      metadata: { sessionsRevoked: true },
+      tx,
+    });
   });
 
-  await recordAdminAudit({
-    actor: authResult.admin,
-    action: "ADMIN_PASSWORD_CHANGED",
-    targetType: "ADMIN_SETTINGS",
-    targetId: dbUser.id,
-  });
-
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, requiresReauth: true });
 }

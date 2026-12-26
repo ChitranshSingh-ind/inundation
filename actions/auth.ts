@@ -6,8 +6,10 @@ import { signIn, signOut } from "@/auth";
 import { isSafeRelativePath } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 
-export async function signInWithGoogleAction() {
-  await signIn("google", { redirectTo: "/scan" });
+export async function signInWithGoogleAction(formData?: FormData) {
+  const rawCallback = formData?.get("callbackUrl");
+  const safeCallback = isSafeRelativePath(rawCallback) ? rawCallback.trim() : "/scan";
+  await signIn("google", { redirectTo: safeCallback });
 }
 
 export async function signInWithCredentialsAction(formData: FormData) {
@@ -35,18 +37,21 @@ export async function signInWithCredentialsAction(formData: FormData) {
     redirect("/signin?error=CredentialsSignin");
   }
 
-  // Only inspect role after credentials sign-in succeeds (never leaks admin emails on failure).
   const user = await prisma.user.findUnique({
     where: { email },
     select: { role: true, suspendedAt: true },
   });
 
   if (user?.suspendedAt) {
-    redirect("/signin?error=AccessDenied");
+    redirect("/signin?error=Suspended");
   }
 
   if (user?.role === "ADMIN") {
     redirect(safeCallback ?? "/admin");
+  }
+
+  if (safeCallback && !safeCallback.startsWith("/admin")) {
+    redirect(safeCallback);
   }
 
   redirect("/scan");

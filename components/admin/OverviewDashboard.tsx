@@ -49,17 +49,26 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
   };
 
   const maxSubjectCount = Math.max(1, ...data.topSubjects.map((s) => s.count));
+  const maxDaily = Math.max(
+    1,
+    ...data.dailyActivity.map((d) => Math.max(d.signups, d.aiEvents))
+  );
 
   const kpiCards = [
     {
       label: "TOTAL USERS",
       value: data.kpis.totalUsers,
-      detail: `+${data.kpis.newUsers7d} in last 7d`,
+      detail: `+${data.kpis.newUsers7d} joined · ${data.kpis.activeUsers7d} active (7d)`,
     },
     {
       label: "ADMINS / SUSPENDED",
       value: `${data.kpis.adminCount} / ${data.kpis.suspendedCount}`,
       detail: "active admins · suspended",
+    },
+    {
+      label: "AI CALLS (24H)",
+      value: data.kpis.aiCalls24h,
+      detail: `${data.kpis.aiErrors24h} error(s) in last 24h`,
     },
     {
       label: "PAPER SCANS",
@@ -72,17 +81,12 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
       detail: "PracticeTest papers",
     },
     {
-      label: "GRADED ATTEMPTS",
-      value: data.kpis.totalGrades,
+      label: "GRADED / SCHEDULE",
+      value: `${data.kpis.totalGrades} / ${data.kpis.totalScheduleItems}`,
       detail:
         data.kpis.avgScorePercent !== null
-          ? `Avg score ${data.kpis.avgScorePercent}%`
+          ? `Avg score ${data.kpis.avgScorePercent}% · saved blocks`
           : "No graded attempts yet",
-    },
-    {
-      label: "SCHEDULE ITEMS",
-      value: data.kpis.totalScheduleItems,
-      detail: "Saved study blocks",
     },
   ];
 
@@ -95,7 +99,9 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
     {
       label: "Mistral AI API Key",
       ok: data.health.mistralConfigured,
-      detail: data.health.mistralConfigured ? "Configured" : "Missing",
+      detail: data.health.mistralConfigured
+        ? `Configured via ${data.health.mistralKeySource}`
+        : "Missing (set MISTRAL_API_KEY or API_KEY)",
     },
     {
       label: "Google OAuth Provider",
@@ -146,6 +152,45 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
             <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">{card.detail}</p>
           </div>
         ))}
+      </section>
+
+      <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCD8CF] pb-4">
+          <h2 className="font-serif text-2xl text-[#1A1A18]">7-Day Activity Pulse</h2>
+          <div className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 bg-[#1A1A18]" /> Signups
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 bg-[#D94E2A]" /> AI Calls
+            </span>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-7 gap-3">
+          {data.dailyActivity.map((day) => {
+            const signupHeight =
+              day.signups > 0 ? Math.max(10, Math.round((day.signups / maxDaily) * 100)) : 2;
+            const aiHeight =
+              day.aiEvents > 0 ? Math.max(10, Math.round((day.aiEvents / maxDaily) * 100)) : 2;
+            return (
+              <div key={day.date} className="flex flex-col items-center gap-2">
+                <div className="flex h-24 w-full items-end justify-center gap-1.5 border-b border-[#DCD8CF] px-1">
+                  <div
+                    title={`${day.signups} signup(s)`}
+                    className={`w-3 ${day.signups > 0 ? "bg-[#1A1A18]" : "bg-[#DCD8CF]"}`}
+                    style={{ height: `${signupHeight}%` }}
+                  />
+                  <div
+                    title={`${day.aiEvents} AI call(s)`}
+                    className={`w-3 ${day.aiEvents > 0 ? "bg-[#D94E2A]" : "bg-[#DCD8CF]"}`}
+                    style={{ height: `${aiHeight}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[10px] text-[#5C5A54]">{day.label}</span>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -208,13 +253,13 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
             </h2>
             <ul className="mt-3 divide-y divide-[#DCD8CF]">
               {healthRows.map((row) => (
-                <li key={row.label} className="flex items-center justify-between py-2.5">
+                <li key={row.label} className="flex items-center justify-between gap-2 py-2.5">
                   <div>
                     <p className="text-sm font-medium text-[#1A1A18]">{row.label}</p>
                     <p className="font-mono text-[10px] text-[#5C5A54]">{row.detail}</p>
                   </div>
                   <span
-                    className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                    className={`shrink-0 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                       row.ok
                         ? "border-[#1A1A18] bg-[#F7F5F0] text-[#1A1A18]"
                         : "border-[#D94E2A] bg-[#FAF8F4] text-[#D94E2A]"

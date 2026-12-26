@@ -58,6 +58,8 @@ export interface ScheduleBlock {
   title: string;
   detail: string;
   category: ScheduleCategory;
+  dayOfWeek?: string;
+  priority?: "P1" | "P2" | "P3";
 }
 
 export const STORAGE_KEYS = {

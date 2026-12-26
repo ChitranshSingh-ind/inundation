@@ -1,13 +1,42 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { recordAdminAudit } from "@/lib/admin-audit";
 import { requireAdminApi } from "@/lib/admin-auth";
-import { AdminUserPatchSchema } from "@/lib/admin-schemas";
-import { hashPassword } from "@/lib/password";
+import { AdminIdParamSchema, AdminUserPatchSchema } from "@/lib/admin-schemas";
+import { hashPasswordAsync } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
+}
+
+class AdminGuardError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+function handlePrismaError(err: unknown) {
+  if (err instanceof AdminGuardError) {
+    return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2025") {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+    if (err.code === "P2034") {
+      return NextResponse.json(
+        { error: "Concurrent admin update detected. Please retry." },
+        { status: 409 }
+      );
+    }
+  }
+  console.error("[admin/users/[id]]", err);
+  return NextResponse.json({ error: "Internal server error." }, { status: 500 });
 }
 
 export async function GET(_request: Request, context: RouteContext) {
@@ -17,115 +46,126 @@ export async function GET(_request: Request, context: RouteContext) {
   const rateLimited = checkRateLimit(authResult.admin.id, "/api/admin/users/[id]", 60, 60_000);
   if (rateLimited) return rateLimited;
 
-  const { id } = await context.params;
-
-  const user = await prisma.user.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      emailVerified: true,
-      role: true,
-      suspendedAt: true,
-      passwordHash: true,
-      createdAt: true,
-      updatedAt: true,
-      accounts: { select: { provider: true, createdAt: true } },
-      _count: {
-        select: {
-          scanAnalyses: true,
-          practiceTests: true,
-          gradedAttempts: true,
-          scheduleItems: true,
-        },
-      },
-      scanAnalyses: {
-        take: 10,
-        orderBy: { createdAt: "desc" },
-        select: { id: true, subject: true, topics: true, createdAt: true },
-      },
-      practiceTests: {
-        take: 10,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          title: true,
-          subject: true,
-          difficulty: true,
-          totalMarks: true,
-          createdAt: true,
-        },
-      },
-      gradedAttempts: {
-        take: 10,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          paperTitle: true,
-          score: true,
-          total: true,
-          createdAt: true,
-        },
-      },
-      scheduleItems: {
-        take: 15,
-        orderBy: { startTime: "asc" },
-        select: {
-          id: true,
-          title: true,
-          category: true,
-          startTime: true,
-          endTime: true,
-          priority: true,
-        },
-      },
-    },
-  });
-
-  if (!user) {
-    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  const rawParams = await context.params;
+  const parsedId = AdminIdParamSchema.safeParse(rawParams.id);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Invalid user ID." }, { status: 400 });
   }
+  const id = parsedId.data;
 
-  return NextResponse.json({
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      emailVerified: user.emailVerified?.toISOString() ?? null,
-      role: user.role,
-      suspendedAt: user.suspendedAt?.toISOString() ?? null,
-      hasPassword: Boolean(user.passwordHash),
-      providers: user.accounts.map((a) => ({
-        provider: a.provider,
-        linkedAt: a.createdAt.toISOString(),
-      })),
-      counts: {
-        scans: user._count.scanAnalyses,
-        tests: user._count.practiceTests,
-        grades: user._count.gradedAttempts,
-        schedule: user._count.scheduleItems,
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        role: true,
+        lastSignInAt: true,
+        suspendedAt: true,
+        passwordHash: true,
+        createdAt: true,
+        updatedAt: true,
+        accounts: { select: { provider: true, createdAt: true } },
+        _count: {
+          select: {
+            scanAnalyses: true,
+            practiceTests: true,
+            gradedAttempts: true,
+            scheduleItems: true,
+          },
+        },
+        scanAnalyses: {
+          take: 15,
+          orderBy: { createdAt: "desc" },
+          select: { id: true, subject: true, topics: true, createdAt: true },
+        },
+        practiceTests: {
+          take: 15,
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            title: true,
+            subject: true,
+            difficulty: true,
+            totalMarks: true,
+            createdAt: true,
+          },
+        },
+        gradedAttempts: {
+          take: 15,
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            paperTitle: true,
+            score: true,
+            total: true,
+            createdAt: true,
+          },
+        },
+        scheduleItems: {
+          take: 25,
+          orderBy: { startTime: "asc" },
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            startTime: true,
+            endTime: true,
+            priority: true,
+          },
+        },
       },
-      scanAnalyses: user.scanAnalyses.map((s) => ({
-        id: s.id,
-        subject: s.subject,
-        topicCount: Array.isArray(s.topics) ? s.topics.length : 0,
-        createdAt: s.createdAt.toISOString(),
-      })),
-      practiceTests: user.practiceTests.map((t) => ({
-        ...t,
-        createdAt: t.createdAt.toISOString(),
-      })),
-      gradedAttempts: user.gradedAttempts.map((g) => ({
-        ...g,
-        createdAt: g.createdAt.toISOString(),
-      })),
-      scheduleItems: user.scheduleItems,
-      createdAt: user.createdAt.toISOString(),
-      updatedAt: user.updatedAt.toISOString(),
-    },
-    isSelf: user.id === authResult.admin.id,
-  });
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        emailVerified: user.emailVerified?.toISOString() ?? null,
+        lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
+        role: user.role,
+        suspendedAt: user.suspendedAt?.toISOString() ?? null,
+        hasPassword: Boolean(user.passwordHash),
+        providers: user.accounts.map((a) => ({
+          provider: a.provider,
+          linkedAt: a.createdAt.toISOString(),
+        })),
+        counts: {
+          scans: user._count.scanAnalyses,
+          tests: user._count.practiceTests,
+          grades: user._count.gradedAttempts,
+          schedule: user._count.scheduleItems,
+        },
+        scanAnalyses: user.scanAnalyses.map((s) => ({
+          id: s.id,
+          subject: s.subject,
+          topicCount: Array.isArray(s.topics) ? s.topics.length : 0,
+          createdAt: s.createdAt.toISOString(),
+        })),
+        practiceTests: user.practiceTests.map((t) => ({
+          ...t,
+          createdAt: t.createdAt.toISOString(),
+        })),
+        gradedAttempts: user.gradedAttempts.map((g) => ({
+          ...g,
+          createdAt: g.createdAt.toISOString(),
+        })),
+        scheduleItems: user.scheduleItems,
+        createdAt: user.createdAt.toISOString(),
+        updatedAt: user.updatedAt.toISOString(),
+      },
+      isSelf: user.id === authResult.admin.id,
+    });
+  } catch (err) {
+    return handlePrismaError(err);
+  }
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
@@ -135,7 +175,12 @@ export async function PATCH(request: Request, context: RouteContext) {
   const rateLimited = checkRateLimit(authResult.admin.id, "/api/admin/users/mutate", 30, 60_000);
   if (rateLimited) return rateLimited;
 
-  const { id } = await context.params;
+  const rawParams = await context.params;
+  const parsedId = AdminIdParamSchema.safeParse(rawParams.id);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Invalid user ID." }, { status: 400 });
+  }
+  const id = parsedId.data;
 
   let body: unknown;
   try {
@@ -152,123 +197,195 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const target = await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, email: true, role: true, suspendedAt: true },
-  });
-
-  if (!target) {
-    return NextResponse.json({ error: "User not found." }, { status: 404 });
-  }
-
-  const isSelf = target.id === authResult.admin.id;
   const payload = parsed.data;
+  const isSelf = id === authResult.admin.id;
 
-  if (payload.action === "suspend") {
-    if (isSelf) {
-      return NextResponse.json(
-        { error: "You cannot suspend your own admin account." },
-        { status: 400 }
-      );
-    }
-    if (target.role === "ADMIN" && !target.suspendedAt) {
-      const activeAdmins = await prisma.user.count({
-        where: { role: "ADMIN", suspendedAt: null },
-      });
-      if (activeAdmins <= 1) {
+  try {
+    if (payload.action === "resetPassword") {
+      if (isSelf) {
         return NextResponse.json(
-          { error: "Cannot suspend the last active admin account." },
+          { error: "Use Admin Settings to rotate your own password (requires current password)." },
           { status: 400 }
         );
       }
-    }
 
-    const updated = await prisma.user.update({
-      where: { id },
-      data: { suspendedAt: new Date() },
-      select: { id: true, role: true, suspendedAt: true },
-    });
+      const newHash = await hashPasswordAsync(payload.newPassword);
+      await prisma.$transaction(async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
 
-    await recordAdminAudit({
-      actor: authResult.admin,
-      action: "USER_SUSPENDED",
-      targetType: "USER",
-      targetId: target.id,
-      metadata: {
-        targetEmail: target.email,
-        reason: payload.reason || undefined,
-      },
-    });
+        await tx.user.update({
+          where: { id },
+          data: {
+            passwordHash: newHash,
+            tokenVersion: { increment: 1 },
+          },
+          select: { id: true },
+        });
 
-    return NextResponse.json({
-      user: {
-        id: updated.id,
-        role: updated.role,
-        suspendedAt: updated.suspendedAt?.toISOString() ?? null,
-      },
-    });
-  }
-
-  if (payload.action === "unsuspend") {
-    const updated = await prisma.user.update({
-      where: { id },
-      data: { suspendedAt: null },
-      select: { id: true, role: true, suspendedAt: true },
-    });
-
-    await recordAdminAudit({
-      actor: authResult.admin,
-      action: "USER_UNSUSPENDED",
-      targetType: "USER",
-      targetId: target.id,
-      metadata: { targetEmail: target.email },
-    });
-
-    return NextResponse.json({
-      user: {
-        id: updated.id,
-        role: updated.role,
-        suspendedAt: updated.suspendedAt?.toISOString() ?? null,
-      },
-    });
-  }
-
-  if (payload.action === "setRole") {
-    if (isSelf && payload.role !== "ADMIN") {
-      return NextResponse.json(
-        { error: "You cannot remove ADMIN role from your own account." },
-        { status: 400 }
-      );
-    }
-    if (target.role === "ADMIN" && payload.role === "USER" && !target.suspendedAt) {
-      const activeAdmins = await prisma.user.count({
-        where: { role: "ADMIN", suspendedAt: null },
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_PASSWORD_RESET",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: { targetEmail: target.email, sessionsRevoked: true },
+          tx,
+        });
       });
-      if (activeAdmins <= 1) {
-        return NextResponse.json(
-          { error: "Cannot demote the last active admin account." },
-          { status: 400 }
-        );
-      }
+
+      return NextResponse.json({ ok: true, hasPassword: true });
     }
 
-    const updated = await prisma.user.update({
-      where: { id },
-      data: { role: payload.role },
-      select: { id: true, role: true, suspendedAt: true },
-    });
+    if (payload.action === "revokeSessions") {
+      await prisma.$transaction(async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
 
-    await recordAdminAudit({
-      actor: authResult.admin,
-      action: "USER_ROLE_CHANGED",
-      targetType: "USER",
-      targetId: target.id,
-      metadata: {
-        targetEmail: target.email,
-        previousRole: target.role,
-        newRole: payload.role,
+        await tx.user.update({
+          where: { id },
+          data: { tokenVersion: { increment: 1 } },
+          select: { id: true },
+        });
+
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_SESSIONS_REVOKED",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: { targetEmail: target.email },
+          tx,
+        });
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (payload.action === "unsuspend") {
+      const updated = await prisma.$transaction(async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
+
+        const row = await tx.user.update({
+          where: { id },
+          data: { suspendedAt: null },
+          select: { id: true, role: true, suspendedAt: true },
+        });
+
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_UNSUSPENDED",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: { targetEmail: target.email },
+          tx,
+        });
+
+        return row;
+      });
+
+      return NextResponse.json({
+        user: {
+          id: updated.id,
+          role: updated.role,
+          suspendedAt: updated.suspendedAt?.toISOString() ?? null,
+        },
+      });
+    }
+
+    // Serializable transaction eliminates TOCTOU race conditions on last-active-admin guards.
+    const updated = await prisma.$transaction(
+      async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true, role: true, suspendedAt: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
+
+        if (payload.action === "suspend") {
+          if (isSelf) {
+            throw new AdminGuardError(400, "You cannot suspend your own admin account.");
+          }
+          if (target.role === "ADMIN" && !target.suspendedAt) {
+            const activeAdmins = await tx.user.count({
+              where: { role: "ADMIN", suspendedAt: null },
+            });
+            if (activeAdmins <= 1) {
+              throw new AdminGuardError(400, "Cannot suspend the last active admin account.");
+            }
+          }
+
+          const row = await tx.user.update({
+            where: { id },
+            data: {
+              suspendedAt: new Date(),
+              tokenVersion: { increment: 1 },
+            },
+            select: { id: true, role: true, suspendedAt: true },
+          });
+
+          await recordAdminAudit({
+            actor: authResult.admin,
+            action: "USER_SUSPENDED",
+            targetType: "USER",
+            targetId: target.id,
+            metadata: {
+              targetEmail: target.email,
+              reason: payload.reason || undefined,
+            },
+            tx,
+          });
+
+          return row;
+        }
+
+        // payload.action === "setRole"
+        if (isSelf && payload.role !== "ADMIN") {
+          throw new AdminGuardError(400, "You cannot remove ADMIN role from your own account.");
+        }
+        if (target.role === "ADMIN" && payload.role === "USER" && !target.suspendedAt) {
+          const activeAdmins = await tx.user.count({
+            where: { role: "ADMIN", suspendedAt: null },
+          });
+          if (activeAdmins <= 1) {
+            throw new AdminGuardError(400, "Cannot demote the last active admin account.");
+          }
+        }
+
+        const row = await tx.user.update({
+          where: { id },
+          data: {
+            role: payload.role,
+            tokenVersion: { increment: 1 },
+          },
+          select: { id: true, role: true, suspendedAt: true },
+        });
+
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_ROLE_CHANGED",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: {
+            targetEmail: target.email,
+            previousRole: target.role,
+            newRole: payload.role,
+          },
+          tx,
+        });
+
+        return row;
       },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    );
 
     return NextResponse.json({
       user: {
@@ -277,25 +394,9 @@ export async function PATCH(request: Request, context: RouteContext) {
         suspendedAt: updated.suspendedAt?.toISOString() ?? null,
       },
     });
+  } catch (err) {
+    return handlePrismaError(err);
   }
-
-  // action === "resetPassword"
-  const newHash = hashPassword(payload.newPassword);
-  await prisma.user.update({
-    where: { id },
-    data: { passwordHash: newHash },
-    select: { id: true },
-  });
-
-  await recordAdminAudit({
-    actor: authResult.admin,
-    action: "USER_PASSWORD_RESET",
-    targetType: "USER",
-    targetId: target.id,
-    metadata: { targetEmail: target.email },
-  });
-
-  return NextResponse.json({ ok: true, hasPassword: true });
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
@@ -305,45 +406,54 @@ export async function DELETE(_request: Request, context: RouteContext) {
   const rateLimited = checkRateLimit(authResult.admin.id, "/api/admin/users/delete", 20, 60_000);
   if (rateLimited) return rateLimited;
 
-  const { id } = await context.params;
-
-  const target = await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, email: true, role: true, suspendedAt: true },
-  });
-
-  if (!target) {
-    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  const rawParams = await context.params;
+  const parsedId = AdminIdParamSchema.safeParse(rawParams.id);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Invalid user ID." }, { status: 400 });
   }
+  const id = parsedId.data;
 
-  if (target.id === authResult.admin.id) {
+  if (id === authResult.admin.id) {
     return NextResponse.json(
       { error: "You cannot delete your own admin account." },
       { status: 400 }
     );
   }
 
-  if (target.role === "ADMIN" && !target.suspendedAt) {
-    const activeAdmins = await prisma.user.count({
-      where: { role: "ADMIN", suspendedAt: null },
-    });
-    if (activeAdmins <= 1) {
-      return NextResponse.json(
-        { error: "Cannot delete the last active admin account." },
-        { status: 400 }
-      );
-    }
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true, role: true, suspendedAt: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
+
+        if (target.role === "ADMIN" && !target.suspendedAt) {
+          const activeAdmins = await tx.user.count({
+            where: { role: "ADMIN", suspendedAt: null },
+          });
+          if (activeAdmins <= 1) {
+            throw new AdminGuardError(400, "Cannot delete the last active admin account.");
+          }
+        }
+
+        await tx.user.delete({ where: { id: target.id } });
+
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_DELETED",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: { targetEmail: target.email, previousRole: target.role },
+          tx,
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    );
+
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch (err) {
+    return handlePrismaError(err);
   }
-
-  await prisma.user.delete({ where: { id: target.id } });
-
-  await recordAdminAudit({
-    actor: authResult.admin,
-    action: "USER_DELETED",
-    targetType: "USER",
-    targetId: target.id,
-    metadata: { targetEmail: target.email, previousRole: target.role },
-  });
-
-  return NextResponse.json({ ok: true, deletedId: target.id });
 }

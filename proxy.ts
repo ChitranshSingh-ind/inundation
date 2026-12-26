@@ -12,12 +12,10 @@ export function proxy(request: NextRequest) {
   );
 
   if (!hasSessionCookie) {
-    if (request.nextUrl.pathname.startsWith("/admin")) {
-      const signInUrl = new URL("/signin", request.url);
-      signInUrl.searchParams.set("callbackUrl", "/admin");
-      return NextResponse.redirect(signInUrl);
-    }
-    return NextResponse.redirect(new URL("/", request.url));
+    const target = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    const signInUrl = new URL("/signin", request.url);
+    signInUrl.searchParams.set("callbackUrl", target);
+    return NextResponse.redirect(signInUrl);
   }
 
   return NextResponse.next();

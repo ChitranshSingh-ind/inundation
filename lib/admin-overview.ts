@@ -1,3 +1,4 @@
+import { getMistralKeyStatus } from "@/lib/mistral";
 import { prisma } from "@/lib/prisma";
 
 export interface RecentActivityItem {
@@ -12,9 +13,17 @@ export interface RecentActivityItem {
   createdAt: string;
 }
 
+export interface DailyActivityPoint {
+  date: string;
+  label: string;
+  signups: number;
+  aiEvents: number;
+}
+
 export interface AdminOverviewData {
   kpis: {
     totalUsers: number;
+    activeUsers7d: number;
     adminCount: number;
     suspendedCount: number;
     newUsers7d: number;
@@ -23,17 +32,25 @@ export interface AdminOverviewData {
     totalGrades: number;
     totalScheduleItems: number;
     avgScorePercent: number | null;
+    aiCalls24h: number;
+    aiErrors24h: number;
   };
+  dailyActivity: DailyActivityPoint[];
   topSubjects: Array<{ subject: string; count: number }>;
   recentActivity: RecentActivityItem[];
   health: {
     dbConnected: boolean;
     dbLatencyMs: number;
     mistralConfigured: boolean;
+    mistralKeySource: "MISTRAL_API_KEY" | "API_KEY" | "MISSING";
     googleOAuthConfigured: boolean;
     authSecretConfigured: boolean;
     nodeEnv: string;
   };
+}
+
+function dayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 /** Shared server-side loader for both SSR `/admin` overview page and `GET /api/admin/overview`. */
@@ -42,10 +59,14 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
   await prisma.$queryRaw`SELECT 1`;
   const dbLatencyMs = Date.now() - pingStart;
 
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const now = Date.now();
+  const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
+  const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000);
+  const mistralStatus = getMistralKeyStatus();
 
   const [
     totalUsers,
+    activeUsers7d,
     adminCount,
     suspendedCount,
     newUsers7d,
@@ -53,14 +74,19 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     totalTests,
     totalGrades,
     totalScheduleItems,
-    gradeScores,
+    aiCalls24h,
+    aiErrors24h,
+    avgScoreRows,
     scanSubjects,
     testSubjects,
+    recentUserDates,
+    recentAiDates,
     recentScans,
     recentTests,
     recentGrades,
   ] = await Promise.all([
     prisma.user.count(),
+    prisma.user.count({ where: { lastSignInAt: { gte: sevenDaysAgo } } }),
     prisma.user.count({ where: { role: "ADMIN", suspendedAt: null } }),
     prisma.user.count({ where: { suspendedAt: { not: null } } }),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -68,18 +94,34 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     prisma.practiceTest.count(),
     prisma.gradedAttempt.count(),
     prisma.scheduleItem.count(),
-    prisma.gradedAttempt.findMany({
-      select: { score: true, total: true },
-      take: 500,
-      orderBy: { createdAt: "desc" },
+    prisma.aiUsageLog.count({ where: { createdAt: { gte: oneDayAgo } } }),
+    prisma.aiUsageLog.count({
+      where: { createdAt: { gte: oneDayAgo }, status: "ERROR" },
     }),
+    prisma.$queryRaw<Array<{ avg_pct: number | null }>>`
+      SELECT AVG(LEAST(100, GREATEST(0, (score / NULLIF(total, 0)) * 100)))::float AS avg_pct
+      FROM "GradedAttempt"
+      WHERE total > 0
+    `,
     prisma.scanAnalysis.groupBy({
       by: ["subject"],
       _count: { subject: true },
+      orderBy: { _count: { subject: "desc" } },
+      take: 10,
     }),
     prisma.practiceTest.groupBy({
       by: ["subject"],
       _count: { subject: true },
+      orderBy: { _count: { subject: "desc" } },
+      take: 10,
+    }),
+    prisma.user.findMany({
+      where: { createdAt: { gte: sevenDaysAgo } },
+      select: { createdAt: true },
+    }),
+    prisma.aiUsageLog.findMany({
+      where: { createdAt: { gte: sevenDaysAgo } },
+      select: { createdAt: true },
     }),
     prisma.scanAnalysis.findMany({
       take: 5,
@@ -118,15 +160,9 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     }),
   ]);
 
-  let avgScorePercent: number | null = null;
-  const validGrades = gradeScores.filter((g) => g.total > 0);
-  if (validGrades.length > 0) {
-    const sumPct = validGrades.reduce(
-      (acc, g) => acc + Math.min(100, Math.max(0, (g.score / g.total) * 100)),
-      0
-    );
-    avgScorePercent = Math.round(sumPct / validGrades.length);
-  }
+  const rawAvg = avgScoreRows[0]?.avg_pct;
+  const avgScorePercent =
+    typeof rawAvg === "number" && Number.isFinite(rawAvg) ? Math.round(rawAvg) : null;
 
   const subjectCounts = new Map<string, number>();
   for (const row of scanSubjects) {
@@ -139,6 +175,30 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     .map(([subject, count]) => ({ subject, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
+
+  // Build 7-day rolling timeline
+  const signupByDay = new Map<string, number>();
+  const aiByDay = new Map<string, number>();
+  for (const u of recentUserDates) {
+    const k = dayKey(u.createdAt);
+    signupByDay.set(k, (signupByDay.get(k) ?? 0) + 1);
+  }
+  for (const a of recentAiDates) {
+    const k = dayKey(a.createdAt);
+    aiByDay.set(k, (aiByDay.get(k) ?? 0) + 1);
+  }
+
+  const dailyActivity: DailyActivityPoint[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date(now - i * 24 * 60 * 60 * 1000);
+    const key = dayKey(d);
+    dailyActivity.push({
+      date: key,
+      label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      signups: signupByDay.get(key) ?? 0,
+      aiEvents: aiByDay.get(key) ?? 0,
+    });
+  }
 
   const recentActivity: RecentActivityItem[] = [
     ...recentScans.map((s) => ({
@@ -181,6 +241,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
   return {
     kpis: {
       totalUsers,
+      activeUsers7d,
       adminCount,
       suspendedCount,
       newUsers7d,
@@ -189,13 +250,17 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
       totalGrades,
       totalScheduleItems,
       avgScorePercent,
+      aiCalls24h,
+      aiErrors24h,
     },
+    dailyActivity,
     topSubjects,
     recentActivity,
     health: {
       dbConnected: true,
       dbLatencyMs,
-      mistralConfigured: Boolean(process.env.MISTRAL_API_KEY),
+      mistralConfigured: mistralStatus.configured,
+      mistralKeySource: mistralStatus.source,
       googleOAuthConfigured: Boolean(
         (process.env.AUTH_GOOGLE_ID ?? process.env.GOOGLE_CLIENT_ID) &&
           (process.env.AUTH_GOOGLE_SECRET ?? process.env.GOOGLE_CLIENT_SECRET)

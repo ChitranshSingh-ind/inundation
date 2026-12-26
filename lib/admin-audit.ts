@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import type { VerifiedAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 
@@ -7,6 +7,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "USER_UNSUSPENDED",
   "USER_ROLE_CHANGED",
   "USER_PASSWORD_RESET",
+  "USER_SESSIONS_REVOKED",
   "USER_DELETED",
   "CONTENT_DELETED",
   "ADMIN_PASSWORD_CHANGED",
@@ -20,6 +21,7 @@ export type AdminAuditTargetType =
   | "SCAN"
   | "TEST"
   | "GRADE"
+  | "SCHEDULE"
   | "ADMIN_SETTINGS";
 
 interface RecordAdminAuditInput {
@@ -28,17 +30,19 @@ interface RecordAdminAuditInput {
   targetType: AdminAuditTargetType;
   targetId?: string | null;
   metadata?: Prisma.InputJsonValue;
+  tx?: Prisma.TransactionClient | PrismaClient;
 }
 
-/** Writes an immutable admin audit log entry. Never pass passwords or hashes in metadata. */
+/** Writes an immutable admin audit log entry (supports running inside a Prisma transaction). */
 export async function recordAdminAudit({
   actor,
   action,
   targetType,
   targetId = null,
   metadata,
+  tx = prisma,
 }: RecordAdminAuditInput) {
-  await prisma.adminAuditLog.create({
+  await tx.adminAuditLog.create({
     data: {
       actorId: actor.id,
       actorEmail: actor.email,

@@ -11,15 +11,37 @@ export async function GET() {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
 
-  const latest = await prisma.scanAnalysis.findFirst({
+  const history = await prisma.scanAnalysis.findMany({
     where: { userId: authResult.userId },
     orderBy: { createdAt: "desc" },
+    take: 15,
+    select: {
+      id: true,
+      subject: true,
+      topics: true,
+      createdAt: true,
+    },
   });
 
-  const topics =
-    (latest?.topics as ScannedTopic[] | undefined) ?? DEFAULT_SCAN_TOPICS;
+  if (history.length === 0) {
+    return NextResponse.json({
+      topics: DEFAULT_SCAN_TOPICS,
+      isSample: true,
+      history: [],
+    });
+  }
 
-  return NextResponse.json({ topics });
+  return NextResponse.json({
+    topics: history[0].topics as unknown as ScannedTopic[],
+    activeScanId: history[0].id,
+    isSample: false,
+    history: history.map((item) => ({
+      id: item.id,
+      subject: item.subject,
+      topics: item.topics as unknown as ScannedTopic[],
+      createdAt: item.createdAt.toISOString(),
+    })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -49,6 +71,8 @@ export async function POST(request: Request) {
   try {
     const result = await callMistralStructured({
       model: "pixtral-12b-2409",
+      route: "/api/analyze",
+      userId: authResult.userId,
       systemPrompt:
         "You are Inundation, an encouraging school study analyzer. Inspect the uploaded worksheet, notes, or test images. Return JSON with key `topics` (array of 1 to 6 items), where each item has: `id`, `index` ('01', '02', ...), `subject`, `topic`, `priority` ('HIGH' | 'MED' | 'LOW'), `spottedMistakes`, and `whyReviseFirst`.",
       userText: `Analyze ${validated.images.length} uploaded school paper image(s) and rank revision priorities.`,
@@ -56,15 +80,32 @@ export async function POST(request: Request) {
       schema: MistralAnalyzeOutputSchema,
     });
 
-    await prisma.scanAnalysis.create({
+    const normalizedTopics: ScannedTopic[] = result.topics.map((t, idx) => ({
+      ...t,
+      id: `topic-${Date.now()}-${idx + 1}`,
+      index: String(idx + 1).padStart(2, "0"),
+    }));
+
+    const saved = await prisma.scanAnalysis.create({
       data: {
         userId: authResult.userId,
-        subject: result.topics[0]?.subject ?? "General",
-        topics: result.topics,
+        subject: normalizedTopics[0]?.subject ?? "General",
+        topics: normalizedTopics,
       },
+      select: { id: true, subject: true, createdAt: true },
     });
 
-    return NextResponse.json({ topics: result.topics });
+    return NextResponse.json({
+      topics: normalizedTopics,
+      isSample: false,
+      activeScanId: saved.id,
+      scan: {
+        id: saved.id,
+        subject: saved.subject,
+        topics: normalizedTopics,
+        createdAt: saved.createdAt.toISOString(),
+      },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "UNKNOWN";
     if (message === "MISTRAL_API_KEY_MISSING") {

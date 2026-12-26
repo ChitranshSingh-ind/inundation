@@ -21,6 +21,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
       name: true,
       email: true,
       emailVerified: true,
+      lastSignInAt: true,
       role: true,
       suspendedAt: true,
       passwordHash: true,
@@ -36,12 +37,12 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
         },
       },
       scanAnalyses: {
-        take: 10,
+        take: 15,
         orderBy: { createdAt: "desc" },
         select: { id: true, subject: true, topics: true, createdAt: true },
       },
       practiceTests: {
-        take: 10,
+        take: 15,
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
@@ -53,7 +54,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
         },
       },
       gradedAttempts: {
-        take: 10,
+        take: 15,
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
@@ -64,7 +65,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
         },
       },
       scheduleItems: {
-        take: 15,
+        take: 25,
         orderBy: { startTime: "asc" },
         select: {
           id: true,
@@ -95,6 +96,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
           name: user.name,
           email: user.email,
           emailVerified: user.emailVerified?.toISOString() ?? null,
+          lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
           role: user.role,
           suspendedAt: user.suspendedAt?.toISOString() ?? null,
           hasPassword: Boolean(user.passwordHash),

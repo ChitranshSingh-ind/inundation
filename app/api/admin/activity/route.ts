@@ -126,6 +126,65 @@ export async function GET(request: Request) {
     });
   }
 
+  if (type === "schedules") {
+    const where: Prisma.ScheduleItemWhereInput = q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { detail: { contains: q, mode: "insensitive" } },
+            { user: { email: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {};
+
+    const [total, rows] = await Promise.all([
+      prisma.scheduleItem.count({ where }),
+      prisma.scheduleItem.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          title: true,
+          detail: true,
+          category: true,
+          dayOfWeek: true,
+          startTime: true,
+          endTime: true,
+          priority: true,
+          createdAt: true,
+          user: { select: { id: true, name: true, email: true } },
+        },
+      }),
+    ]);
+
+    return NextResponse.json({
+      type,
+      items: rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        subtitle: `${r.startTime}–${r.endTime} · ${r.category} · ${r.dayOfWeek}`,
+        user: r.user,
+        payload: {
+          detail: r.detail,
+          category: r.category,
+          dayOfWeek: r.dayOfWeek,
+          priority: r.priority,
+          startTime: r.startTime,
+          endTime: r.endTime,
+        },
+        createdAt: r.createdAt.toISOString(),
+      })),
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    });
+  }
+
   const where: Prisma.GradedAttemptWhereInput = q
     ? {
         OR: [

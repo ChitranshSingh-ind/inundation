@@ -28,10 +28,10 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#DCD8CF] bg-[#F7F5F0]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6 lg:px-8">
         <Link
           href="/admin"
-          className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A1A18]"
+          className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A1A18]"
         >
           <span className="font-serif text-[26px] leading-none tracking-tight text-[#1A1A18]">
             Inundation<span className="text-[#D94E2A]">.</span>
@@ -41,7 +41,7 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
           </span>
         </Link>
 
-        <nav aria-label="Admin navigation" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Admin navigation" className="hidden items-center gap-5 md:flex lg:gap-7">
           {ADMIN_LINKS.map((item) => {
             const active = isLinkActive(item.href, item.exact);
             return (
@@ -61,15 +61,17 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
+          {/* Visible from md (768px) upward so there is no dead zone on tablets/narrow laptops */}
           <Link
             href="/scan"
-            className="hidden rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#5C5A54] transition-colors duration-150 hover:border-[#1A1A18] hover:text-[#1A1A18] lg:inline-flex"
+            className="hidden whitespace-nowrap rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#5C5A54] transition-colors duration-150 hover:border-[#1A1A18] hover:text-[#1A1A18] md:inline-flex"
           >
-            STUDENT VIEW
+            <span className="lg:hidden">APP →</span>
+            <span className="hidden lg:inline">STUDENT VIEW</span>
           </Link>
 
-          <div className="hidden text-right sm:block">
+          <div className="hidden text-right xl:block">
             <p className="text-xs font-medium text-[#1A1A18]">{adminName}</p>
             <p className="font-mono text-[10px] text-[#5C5A54]">{adminEmail}</p>
           </div>
@@ -77,7 +79,7 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
           <form action={signOutAction}>
             <button
               type="submit"
-              className="rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-1.5 font-mono text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
+              className="whitespace-nowrap rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-1.5 font-mono text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
             >
               SIGN OUT
             </button>

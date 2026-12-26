@@ -9,6 +9,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked: "This email is already associated with another sign-in method.",
   Configuration: "Authentication provider is not configured on the server yet.",
   AccessDenied: "Sign-in was cancelled or denied.",
+  Suspended: "This account has been suspended. Please contact an administrator.",
   Default: "Could not complete sign-in. Please try again.",
 };
 
@@ -108,6 +109,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             label="Continue with Google"
             variant="charcoal"
             className="w-full"
+            callbackUrl={safeCallbackUrl || undefined}
           />
         </div>
 

@@ -27,6 +27,8 @@ model User {
   image          String?
   passwordHash   String?
   role           UserRole        @default(USER)
+  tokenVersion   Int             @default(0)
+  lastSignInAt   DateTime?
   suspendedAt    DateTime?
   accounts       Account[]
   sessions       Session[]
@@ -35,8 +37,26 @@ model User {
   gradedAttempts GradedAttempt[]
   scheduleItems  ScheduleItem[]
   adminAuditLogs AdminAuditLog[] @relation("AdminActorLogs")
+  aiUsageLogs    AiUsageLog[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+}
+
+model AiUsageLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  route     String
+  model     String
+  status    String
+  latencyMs Int
+  errorCode String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 model AdminAuditLog {
@@ -125,8 +145,8 @@ model GradedAttempt {
   userId          String
   testId          String?
   paperTitle      String
-  score           Int
-  total           Int
+  score           Float
+  total           Float
   feedback        Json
   improvementPlan Json
   createdAt       DateTime @default(now())

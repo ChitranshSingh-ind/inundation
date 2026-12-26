@@ -6,11 +6,13 @@ declare module "next-auth" {
     user: {
       id: string;
       role?: UserRole;
+      tokenVersion?: number;
     } & DefaultSession["user"];
   }
 
   interface User {
     role?: UserRole;
+    tokenVersion?: number;
   }
 }
 
@@ -18,5 +20,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: UserRole;
+    tokenVersion?: number;
   }
 }

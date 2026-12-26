@@ -9,6 +9,7 @@ export interface VerifiedAdmin {
   email: string;
   name: string | null;
   role: UserRole;
+  hasPassword: boolean;
 }
 
 export type AdminGuardResult =
@@ -24,8 +25,8 @@ export function isSafeRelativePath(value: unknown): value is string {
 }
 
 /**
- * Verifies the active session against the live database record.
- * Never relies solely on cached JWT claims so demotions/suspensions apply immediately.
+ * Verifies the active session against the live database record including `tokenVersion`.
+ * Never relies solely on cached JWT claims so demotions, suspensions, and password rotations apply immediately.
  */
 export async function checkAdminAccess(): Promise<AdminGuardResult> {
   const session = await auth();
@@ -40,11 +41,20 @@ export async function checkAdminAccess(): Promise<AdminGuardResult> {
       email: true,
       name: true,
       role: true,
+      tokenVersion: true,
+      passwordHash: true,
       suspendedAt: true,
     },
   });
 
   if (!user) {
+    return { status: "unauthenticated" };
+  }
+
+  // Enforce session revocation when JWT carries tokenVersion or after version bump.
+  const sessionTokenVersion =
+    typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : 0;
+  if (sessionTokenVersion !== user.tokenVersion) {
     return { status: "unauthenticated" };
   }
 
@@ -59,6 +69,7 @@ export async function checkAdminAccess(): Promise<AdminGuardResult> {
       email: user.email,
       name: user.name,
       role: user.role,
+      hasPassword: Boolean(user.passwordHash),
     },
   };
 }
@@ -80,7 +91,7 @@ export async function requireAdminPage(): Promise<VerifiedAdmin> {
 
 /**
  * Route Handler guard for `/api/admin/*`.
- * Returns 401 when unauthenticated and 403 when signed in without active ADMIN role.
+ * Returns 401 when unauthenticated/revoked and 403 when signed in without active ADMIN role.
  */
 export async function requireAdminApi(): Promise<
   | { admin: VerifiedAdmin; errorResponse?: never }
@@ -90,7 +101,7 @@ export async function requireAdminApi(): Promise<
   if (result.status === "unauthenticated") {
     return {
       errorResponse: NextResponse.json(
-        { error: "Authentication required." },
+        { error: "Authentication required. Please sign in again." },
         { status: 401 }
       ),
     };

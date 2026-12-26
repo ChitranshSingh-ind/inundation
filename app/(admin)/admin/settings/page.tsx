@@ -18,6 +18,7 @@ export default async function AdminSettingsPage() {
         adminId={admin.id}
         adminEmail={admin.email}
         initialName={admin.name ?? "Admin"}
+        hasPassword={admin.hasPassword}
       />
     </div>
   );

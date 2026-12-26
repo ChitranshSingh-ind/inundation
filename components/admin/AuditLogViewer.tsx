@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
 import { EditorialError, EditorialLoading } from "@/components/EditorialUI";
 
 interface AuditLogEntry {
@@ -20,6 +21,7 @@ const ACTION_OPTIONS = [
   "USER_UNSUSPENDED",
   "USER_ROLE_CHANGED",
   "USER_PASSWORD_RESET",
+  "USER_SESSIONS_REVOKED",
   "USER_DELETED",
   "CONTENT_DELETED",
   "ADMIN_PASSWORD_CHANGED",
@@ -31,6 +33,12 @@ function formatMetadata(metadata: Record<string, unknown> | null): string {
   const entries = Object.entries(metadata).filter(([, v]) => v !== undefined && v !== null);
   if (entries.length === 0) return "—";
   return entries.map(([k, v]) => `${k}: ${String(v)}`).join(" · ");
+}
+
+/** Formula-safe CSV cell escaping to prevent spreadsheet injection. */
+function csvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replaceAll('"', '""')}"`;
 }
 
 export function AuditLogViewer() {
@@ -81,27 +89,63 @@ export function AuditLogViewer() {
     };
   }, [actionFilter, page]);
 
+  const exportCsv = () => {
+    const header = ["timestamp", "actor_email", "action", "target_type", "target_id", "metadata"];
+    const rows = logs.map((e) =>
+      [
+        e.createdAt,
+        e.actorEmail,
+        e.action,
+        e.targetType,
+        e.targetId ?? "",
+        formatMetadata(e.metadata),
+      ]
+        .map(csvCell)
+        .join(",")
+    );
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `inundation-audit-page-${page}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-4">
         <p className="font-mono text-xs text-[#5C5A54]">
           IMMUTABLE ADMIN ACTION HISTORY · NO SECRETS STORED
         </p>
-        <select
-          aria-label="Filter by action"
-          value={actionFilter}
-          onChange={(e) => {
-            setPage(1);
-            setActionFilter(e.target.value);
-          }}
-          className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
-        >
-          {ACTION_OPTIONS.map((opt) => (
-            <option key={opt || "ALL"} value={opt}>
-              {opt || "ALL ACTIONS"}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by action"
+            value={actionFilter}
+            onChange={(e) => {
+              setLoading(true);
+              setPage(1);
+              setActionFilter(e.target.value);
+            }}
+            className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+          >
+            {ACTION_OPTIONS.map((opt) => (
+              <option key={opt || "ALL"} value={opt}>
+                {opt || "ALL ACTIONS"}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={logs.length === 0}
+            onClick={exportCsv}
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-2 font-mono text-xs text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Download className="h-3.5 w-3.5" /> EXPORT CSV
+          </button>
+        </div>
       </div>
 
       {error && <EditorialError message={error} onDismiss={() => setError(null)} />}
@@ -166,7 +210,10 @@ export function AuditLogViewer() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.max(1, p - 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             ← PREV
@@ -174,7 +221,10 @@ export function AuditLogViewer() {
           <button
             type="button"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => {
+              setLoading(true);
+              setPage((p) => Math.min(totalPages, p + 1));
+            }}
             className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             NEXT →

@@ -59,6 +59,7 @@ export async function GET(request: Request) {
         email: true,
         role: true,
         suspendedAt: true,
+        lastSignInAt: true,
         passwordHash: true,
         createdAt: true,
         updatedAt: true,
@@ -81,6 +82,7 @@ export async function GET(request: Request) {
     email: u.email,
     role: u.role,
     suspendedAt: u.suspendedAt?.toISOString() ?? null,
+    lastSignInAt: u.lastSignInAt?.toISOString() ?? null,
     hasPassword: Boolean(u.passwordHash),
     providers: [...new Set(u.accounts.map((a) => a.provider))],
     counts: {
