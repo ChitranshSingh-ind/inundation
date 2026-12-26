@@ -1,12 +1,16 @@
 import { Mistral } from "@mistralai/mistralai";
+import { MistralError } from "@mistralai/mistralai/models/errors/mistralerror";
 import { z } from "zod";
 import { prisma } from "./prisma";
 import type { ValidatedImage } from "./upload-validation";
 
 const MISTRAL_TIMEOUT_MS = 45_000;
 
-export const MISTRAL_VISION_MODEL = "pixtral-12b-2409";
-export const MISTRAL_TEXT_MODEL = "mistral-small-latest";
+// pixtral-12b-2409 was retired Dec 31, 2025; Ministral 3 14B is Mistral's recommended vision model.
+export const MISTRAL_VISION_MODEL =
+  process.env.MISTRAL_VISION_MODEL?.trim() || "ministral-14b-latest";
+export const MISTRAL_TEXT_MODEL =
+  process.env.MISTRAL_TEXT_MODEL?.trim() || "mistral-small-latest";
 
 type MistralContentPart =
   | { type: "text"; text: string }
@@ -52,7 +56,13 @@ function extractMessageText(content: unknown): string {
   if (Array.isArray(content)) {
     return content
       .map((part) => {
-        if (part && typeof part === "object" && "type" in part && part.type === "text" && "text" in part) {
+        if (
+          part &&
+          typeof part === "object" &&
+          "type" in part &&
+          part.type === "text" &&
+          "text" in part
+        ) {
           return typeof part.text === "string" ? part.text : "";
         }
         return "";
@@ -70,9 +80,12 @@ function parseJsonSafely(raw: string): unknown {
   return JSON.parse(candidate) as unknown;
 }
 
-function classifyMistralError(err: unknown): string {
+export function classifyMistralError(err: unknown): string {
   if (err instanceof z.ZodError) return "MISTRAL_SCHEMA_INVALID";
   if (err instanceof SyntaxError) return "MISTRAL_JSON_INVALID";
+  if (err instanceof MistralError && Number.isFinite(err.statusCode)) {
+    return `MISTRAL_HTTP_${err.statusCode}`;
+  }
   if (err instanceof Error) {
     if (err.name === "TimeoutError" || err.name === "RequestTimeoutError") {
       return "MISTRAL_TIMEOUT";
@@ -83,6 +96,52 @@ function classifyMistralError(err: unknown): string {
     return err.name.slice(0, 64) || "MISTRAL_ERROR";
   }
   return "MISTRAL_ERROR";
+}
+
+/** Converts a classified Mistral failure into a safe, actionable HTTP response payload (no secret leaks). */
+export function getMistralHttpError(
+  err: unknown,
+  fallbackMessage: string
+): { status: number; error: string } {
+  const code = classifyMistralError(err);
+  if (code === "MISTRAL_API_KEY_MISSING") {
+    return {
+      status: 503,
+      error: "Mistral API key is not configured on the server.",
+    };
+  }
+  if (code === "MISTRAL_HTTP_401" || code === "MISTRAL_HTTP_403") {
+    return {
+      status: 502,
+      error: "Mistral API key was rejected by the provider. Check MISTRAL_API_KEY in server settings.",
+    };
+  }
+  if (code === "MISTRAL_HTTP_429") {
+    return {
+      status: 429,
+      error: "Mistral rate limit reached. Please wait a moment and try again.",
+    };
+  }
+  if (code === "MISTRAL_TIMEOUT") {
+    return {
+      status: 504,
+      error: "Mistral took too long to respond. Try a smaller or single photo.",
+    };
+  }
+  if (code === "MISTRAL_SCHEMA_INVALID" || code === "MISTRAL_JSON_INVALID") {
+    return {
+      status: 502,
+      error: "The AI response could not be parsed cleanly. Please retry.",
+    };
+  }
+  if (code.startsWith("MISTRAL_HTTP_")) {
+    const httpCode = code.replace("MISTRAL_HTTP_", "");
+    return {
+      status: 502,
+      error: `${fallbackMessage} (AI provider HTTP ${httpCode}).`,
+    };
+  }
+  return { status: 502, error: fallbackMessage };
 }
 
 async function logAiUsage(params: {

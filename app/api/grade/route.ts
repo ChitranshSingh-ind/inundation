@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { requireApiSession } from "@/lib/api-auth";
 import {
   callMistralStructured,
+  getMistralHttpError,
   MISTRAL_TEXT_MODEL,
   MISTRAL_VISION_MODEL,
 } from "@/lib/mistral";
@@ -275,16 +276,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ report, isSample: false });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "UNKNOWN";
-    if (message === "MISTRAL_API_KEY_MISSING") {
-      return NextResponse.json(
-        { error: "Mistral API key is not configured on the server." },
-        { status: 503 }
-      );
-    }
-    return NextResponse.json(
-      { error: "Could not grade the submitted answers. Please try again." },
-      { status: 502 }
+    const { status, error } = getMistralHttpError(
+      err,
+      "Could not grade the submitted answers. Please try again."
     );
+    return NextResponse.json({ error }, { status });
   }
 }

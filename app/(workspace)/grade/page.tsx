@@ -8,6 +8,7 @@ import {
   EditorialLoading,
   PageHeader,
 } from "@/components/EditorialUI";
+import { compressImageForUpload, readApiError } from "@/lib/client-image";
 import {
   DEFAULT_GRADE_REPORT,
   DEFAULT_PRACTICE_PAPER,
@@ -199,8 +200,11 @@ function GradeWorkspace() {
         if (hasTypedAnswers) {
           formData.append("answers", JSON.stringify(typedAnswers));
         }
-        for (const item of submittedFiles) {
-          formData.append("files", item.file);
+        const preparedFiles = await Promise.all(
+          submittedFiles.map((item) => compressImageForUpload(item.file))
+        );
+        for (const file of preparedFiles) {
+          formData.append("files", file);
         }
         res = await fetch("/api/grade", { method: "POST", body: formData });
       } else {
@@ -215,15 +219,14 @@ function GradeWorkspace() {
         });
       }
 
-      const data = (await res.json().catch(() => ({}))) as {
-        report?: GradeReport;
-        error?: string;
-      };
-
       if (!res.ok) {
-        setError(data.error ?? "Grading failed. Please try again.");
+        setError(await readApiError(res, "Grading failed. Please try again"));
         return;
       }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        report?: GradeReport;
+      };
 
       if (data.report) {
         setReport(data.report);

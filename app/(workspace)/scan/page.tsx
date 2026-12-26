@@ -7,6 +7,7 @@ import {
   EditorialLoading,
   PageHeader,
 } from "@/components/EditorialUI";
+import { compressImageForUpload, readApiError } from "@/lib/client-image";
 import {
   DEFAULT_SCAN_DIFFICULTY,
   DEFAULT_SCAN_FOCUS,
@@ -194,8 +195,11 @@ export default function ScanPage() {
       if (subjectInput.trim()) {
         formData.append("subject", subjectInput.trim());
       }
-      for (const item of submittedFiles) {
-        formData.append("files", item.file);
+      const preparedFiles = await Promise.all(
+        submittedFiles.map((item) => compressImageForUpload(item.file))
+      );
+      for (const file of preparedFiles) {
+        formData.append("files", file);
       }
 
       const res = await fetch("/api/analyze", {
@@ -203,15 +207,14 @@ export default function ScanPage() {
         body: formData,
       });
 
-      const data = (await res.json().catch(() => ({}))) as {
-        scan?: ScanHistoryItem;
-        error?: string;
-      };
-
       if (!res.ok) {
-        setError(data.error ?? "Analysis failed. Please try again.");
+        setError(await readApiError(res, "Analysis failed. Please try again"));
         return;
       }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        scan?: ScanHistoryItem;
+      };
 
       if (data.scan) {
         applyScanToView(data.scan);

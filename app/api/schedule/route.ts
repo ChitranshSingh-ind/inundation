@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiSession } from "@/lib/api-auth";
-import { callMistralStructured, MISTRAL_TEXT_MODEL } from "@/lib/mistral";
+import {
+  callMistralStructured,
+  getMistralHttpError,
+  MISTRAL_TEXT_MODEL,
+} from "@/lib/mistral";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
@@ -257,17 +261,11 @@ export async function POST(request: Request) {
           `Scheduled ${accepted.length} conflict-free revision block(s) around your fixed and protected time.`,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "UNKNOWN";
-      if (message === "MISTRAL_API_KEY_MISSING") {
-        return NextResponse.json(
-          { error: "Mistral API key is not configured on the server." },
-          { status: 503 }
-        );
-      }
-      return NextResponse.json(
-        { error: "Could not auto-generate a revision plan. Please try again." },
-        { status: 502 }
+      const { status, error } = getMistralHttpError(
+        err,
+        "Could not auto-generate a revision plan. Please try again."
       );
+      return NextResponse.json({ error }, { status });
     }
   }
 

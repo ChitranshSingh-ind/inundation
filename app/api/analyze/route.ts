@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireApiSession } from "@/lib/api-auth";
-import { callMistralStructured, MISTRAL_VISION_MODEL } from "@/lib/mistral";
+import {
+  callMistralStructured,
+  getMistralHttpError,
+  MISTRAL_VISION_MODEL,
+} from "@/lib/mistral";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MistralAnalyzeOutputSchema } from "@/lib/schemas";
@@ -265,19 +269,10 @@ export async function POST(request: Request) {
       scan,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "UNKNOWN";
-    if (message === "MISTRAL_API_KEY_MISSING") {
-      return NextResponse.json(
-        { error: "Mistral API key is not configured on the server." },
-        { status: 503 }
-      );
-    }
-    return NextResponse.json(
-      {
-        error:
-          "Could not analyze the uploaded papers. Please try again with a clearer, well-lit photo.",
-      },
-      { status: 502 }
+    const { status, error } = getMistralHttpError(
+      err,
+      "Could not analyze the uploaded papers. Please try again with a clearer, well-lit photo."
     );
+    return NextResponse.json({ error }, { status });
   }
 }
