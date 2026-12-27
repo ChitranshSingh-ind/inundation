@@ -2,7 +2,13 @@ node_modules
 .next
 .git
 .env
-.env.local
+.env.*
+!.env.example
 .neon
 .data
+.agents
+scripts
+*.md
+LICENSE
 npm-debug.log*
+api.json
