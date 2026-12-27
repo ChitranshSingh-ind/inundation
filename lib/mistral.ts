@@ -27,15 +27,29 @@ interface MistralCallOptions<T> {
   temperature?: number;
 }
 
+function normalizeKey(raw?: string): string {
+  const trimmed = (raw ?? "").trim().replace(/^Bearer\s+/i, "").trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 /** Reports which Mistral env var name is configured without exposing its value. */
 export function getMistralKeyStatus(): {
   configured: boolean;
-  source: "MISTRAL_API_KEY" | "API_KEY" | "MISSING";
+  source: "MISTRAL_KEY_V2" | "MISTRAL_API_KEY" | "API_KEY" | "MISSING";
 } {
-  if (process.env.MISTRAL_API_KEY?.trim()) {
+  if (normalizeKey(process.env.MISTRAL_KEY_V2)) {
+    return { configured: true, source: "MISTRAL_KEY_V2" };
+  }
+  if (normalizeKey(process.env.MISTRAL_API_KEY)) {
     return { configured: true, source: "MISTRAL_API_KEY" };
   }
-  if (process.env.API_KEY?.trim()) {
+  if (normalizeKey(process.env.API_KEY)) {
     return { configured: true, source: "API_KEY" };
   }
   return { configured: false, source: "MISSING" };
@@ -43,7 +57,9 @@ export function getMistralKeyStatus(): {
 
 function getMistralClient(): { client: Mistral; apiKey: string } | null {
   const apiKey =
-    process.env.MISTRAL_API_KEY?.trim() || process.env.API_KEY?.trim();
+    normalizeKey(process.env.MISTRAL_KEY_V2) ||
+    normalizeKey(process.env.MISTRAL_API_KEY) ||
+    normalizeKey(process.env.API_KEY);
   if (!apiKey) return null;
   return {
     apiKey,

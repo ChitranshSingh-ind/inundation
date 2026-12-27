@@ -43,7 +43,7 @@ export interface AdminOverviewData {
     dbConnected: boolean;
     dbLatencyMs: number;
     mistralConfigured: boolean;
-    mistralKeySource: "MISTRAL_API_KEY" | "API_KEY" | "MISSING";
+    mistralKeySource: "MISTRAL_KEY_V2" | "MISTRAL_API_KEY" | "API_KEY" | "MISSING";
     googleOAuthConfigured: boolean;
     authSecretConfigured: boolean;
     nodeEnv: string;
