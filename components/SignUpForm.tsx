@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { signInWithCredentialsAction } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
@@ -159,12 +160,36 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
           />
         </label>
 
+        {submitting && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-[2px] border border-[#1A1A18] bg-[#F7F5F0] px-3.5 py-2.5"
+          >
+            <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-wider text-[#1A1A18]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D94E2A]" aria-hidden="true" />
+              <span>CREATING ACCOUNT &amp; SIGNING IN...</span>
+            </div>
+            <div className="mt-2 h-[2px] w-full overflow-hidden bg-[#DCD8CF]">
+              <div className="animate-hairline-progress h-full w-2/5 bg-[#D94E2A]" />
+            </div>
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+          aria-busy={submitting}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-75 disabled:cursor-wait cursor-pointer"
         >
-          {submitting ? "Creating account..." : "Create Account"}
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Creating account...</span>
+            </>
+          ) : (
+            "Create Account"
+          )}
         </button>
       </form>
 

@@ -1,5 +1,6 @@
 import { signInWithGoogleAction } from "@/actions/auth";
 import { GoogleIcon } from "./GoogleIcon";
+import { SubmitButton } from "./SubmitButton";
 
 interface GoogleSignInButtonProps {
   label?: string;
@@ -10,7 +11,8 @@ interface GoogleSignInButtonProps {
 }
 
 /**
- * Tactile rectangular Google OAuth button wired to Auth.js v5 signIn("google").
+ * Tactile rectangular Google OAuth button wired to Auth.js v5 signIn("google")
+ * with instant pending spinner feedback via `useFormStatus`.
  */
 export function GoogleSignInButton({
   label = "Sign in with Google",
@@ -35,7 +37,11 @@ export function GoogleSignInButton({
       className={isFullWidth ? "block w-full" : "inline-block"}
     >
       {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
-      <button type="submit" className={`${baseStyles} ${variantStyles} ${className}`}>
+      <SubmitButton
+        label={label}
+        pendingLabel="Opening Google..."
+        className={`${baseStyles} ${variantStyles} ${className}`}
+      >
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] bg-[#FAF8F4]">
           <GoogleIcon className="h-3 w-3" />
         </span>
@@ -47,7 +53,7 @@ export function GoogleSignInButton({
         ) : (
           <span>{label}</span>
         )}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

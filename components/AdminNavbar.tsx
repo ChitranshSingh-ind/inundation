@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/actions/auth";
+import { SubmitButton } from "@/components/SubmitButton";
 
 interface AdminNavbarProps {
   adminName: string;
@@ -78,12 +79,11 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
           </div>
 
           <form action={signOutAction}>
-            <button
-              type="submit"
+            <SubmitButton
+              label="SIGN OUT"
+              pendingLabel="SIGNING OUT..."
               className="whitespace-nowrap rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-1.5 font-mono text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
-            >
-              SIGN OUT
-            </button>
+            />
           </form>
 
           <button

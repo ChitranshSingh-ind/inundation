@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { signInWithCredentialsAction } from "@/actions/auth";
+import { FormPendingBar } from "@/components/FormPendingBar";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { isSafeRelativePath } from "@/lib/admin-auth";
 
@@ -88,12 +90,13 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             />
           </label>
 
-          <button
-            type="submit"
+          <FormPendingBar label="VERIFYING CREDENTIALS & OPENING LEDGER..." />
+
+          <SubmitButton
+            label="Sign in with Email"
+            pendingLabel="Signing in..."
             className="w-full rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 ease-out hover:bg-[#BF4120] active:bg-[#A6371A] cursor-pointer"
-          >
-            Sign in with Email
-          </button>
+          />
         </form>
 
         <div className="my-5 flex items-center gap-3">

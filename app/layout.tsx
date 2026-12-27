@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   Instrument_Serif,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { NavigationProgressBar } from "@/components/NavigationProgressBar";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -50,6 +52,9 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#F7F5F0] font-sans text-[#1A1A18] antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgressBar />
+        </Suspense>
         {children}
       </body>
     </html>
