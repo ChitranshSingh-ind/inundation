@@ -97,11 +97,11 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
       detail: `${data.health.dbLatencyMs}ms ping`,
     },
     {
-      label: "Mistral AI API Key",
+      label: "AI Provider Chain",
       ok: data.health.mistralConfigured,
       detail: data.health.mistralConfigured
-        ? `Configured via ${data.health.mistralKeySource}`
-        : "Missing (set MISTRAL_API_KEY or API_KEY)",
+        ? `Configured: ${data.health.mistralKeySource}`
+        : "Missing (set GEMINI_API_KEY or OPENROUTER_API_KEY)",
     },
     {
       label: "Google OAuth Provider",
