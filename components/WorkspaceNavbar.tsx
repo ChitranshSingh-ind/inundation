@@ -17,6 +17,7 @@ const WORKSPACE_LINKS = [
   { label: "Tests", href: "/tests" },
   { label: "Grade", href: "/grade" },
   { label: "Schedule", href: "/schedule" },
+  { label: "Progress", href: "/progress" },
 ];
 
 /** Authenticated student workspace topbar with active route indicator and sign-out. */
@@ -38,7 +39,7 @@ export function WorkspaceNavbar({
           Inundation<span className="text-[#D94E2A]">.</span>
         </Link>
 
-        <nav aria-label="Workspace navigation" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Workspace navigation" className="hidden items-center gap-6 md:flex lg:gap-7">
           {WORKSPACE_LINKS.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -68,10 +69,17 @@ export function WorkspaceNavbar({
               ADMIN
             </Link>
           )}
-          <div className="hidden text-right sm:block">
+          <Link
+            href="/settings"
+            aria-current={pathname === "/settings" ? "page" : undefined}
+            title="Account & privacy settings"
+            className={`hidden text-right transition-opacity hover:opacity-75 sm:block ${
+              pathname === "/settings" ? "underline decoration-[#D94E2A] decoration-2 underline-offset-4" : ""
+            }`}
+          >
             <p className="text-xs font-medium text-[#1A1A18]">{userName}</p>
             <p className="font-mono text-[10px] text-[#5C5A54]">{userEmail}</p>
-          </div>
+          </Link>
 
           <form action={signOutAction}>
             <button
@@ -122,6 +130,20 @@ export function WorkspaceNavbar({
                 </li>
               );
             })}
+            <li>
+              <Link
+                href="/settings"
+                aria-current={pathname === "/settings" ? "page" : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={`block py-3 text-sm font-medium underline-offset-4 ${
+                  pathname === "/settings"
+                    ? "text-[#1A1A18] underline decoration-[#D94E2A] decoration-2"
+                    : "text-[#5C5A54] hover:text-[#1A1A18] hover:underline"
+                }`}
+              >
+                Account &amp; Privacy
+              </Link>
+            </li>
             <li>
               <BugReportButton
                 variant="mobile"

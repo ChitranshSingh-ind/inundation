@@ -113,8 +113,17 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           />
         </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
-          <span>HTTPONLY SESSION · USER-SCOPED DB</span>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
+          <Link
+            href={
+              safeCallbackUrl
+                ? `/signup?callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+                : "/signup"
+            }
+            className="text-[#D94E2A] underline underline-offset-4 hover:text-[#1A1A18]"
+          >
+            CREATE ACCOUNT →
+          </Link>
           <Link
             href="/"
             className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"

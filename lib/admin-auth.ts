@@ -21,7 +21,12 @@ export type AdminGuardResult =
 export function isSafeRelativePath(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
-  return trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("\\");
+  return (
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\") &&
+    !/[\r\n\t]/.test(trimmed)
+  );
 }
 
 /**
