@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 
 interface BucketEntry {
@@ -42,14 +43,30 @@ function pruneExpiredBuckets(now: number) {
   }
 }
 
-/** Extracts best-effort client IP from reverse-proxy headers. */
+function parseValidIp(raw?: string | null): string | null {
+  if (!raw) return null;
+  const candidate = raw.trim().replace(/^\[|\]$/g, "");
+  return isIP(candidate) !== 0 ? candidate : null;
+}
+
+/**
+ * Extracts validated client IP from reverse-proxy headers.
+ * Rejects malformed non-IP values to prevent rate-limit bucket poisoning.
+ * Set `TRUST_PROXY_HEADERS=false` if deployed without a sanitizing reverse proxy.
+ */
 export function getClientIp(headers: Headers): string {
-  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (process.env.TRUST_PROXY_HEADERS === "false") {
+    return "local";
+  }
+  const cfIp = parseValidIp(headers.get("cf-connecting-ip"));
   if (cfIp) return cfIp;
-  const realIp = headers.get("x-real-ip")?.trim();
+  const realIp = parseValidIp(headers.get("x-real-ip"));
   if (realIp) return realIp;
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded) return forwarded;
+  const xff = headers.get("x-forwarded-for");
+  if (xff) {
+    const first = parseValidIp(xff.split(",")[0]);
+    if (first) return first;
+  }
   return "unknown";
 }
 

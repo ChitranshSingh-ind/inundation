@@ -254,6 +254,7 @@ export async function DELETE(request: Request) {
             email: true,
             role: true,
             passwordHash: true,
+            lastSignInAt: true,
             suspendedAt: true,
           },
         });
@@ -267,6 +268,12 @@ export async function DELETE(request: Request) {
           if (!parsed.data.password) throw new Error("PASSWORD_REQUIRED");
           const ok = await verifyPasswordAsync(parsed.data.password, user.passwordHash);
           if (!ok) throw new Error("BAD_PASSWORD");
+        } else {
+          // Require recent re-authentication (< 30 min) before deleting password-less OAuth accounts.
+          const lastSignInMs = user.lastSignInAt?.getTime() ?? 0;
+          if (!lastSignInMs || Date.now() - lastSignInMs > 30 * 60_000) {
+            throw new Error("REAUTH_REQUIRED");
+          }
         }
 
         if (user.role === "ADMIN" && !user.suspendedAt) {
@@ -309,6 +316,12 @@ export async function DELETE(request: Request) {
         return NextResponse.json(
           { error: "Cannot delete the last active admin account." },
           { status: 400 }
+        );
+      }
+      if (err.message === "REAUTH_REQUIRED") {
+        return NextResponse.json(
+          { error: "For security, please sign out and sign back in before deleting your account." },
+          { status: 403 }
         );
       }
     }

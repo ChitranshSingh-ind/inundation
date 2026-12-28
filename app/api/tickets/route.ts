@@ -17,6 +17,9 @@ export async function GET() {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
 
+  const rateLimited = checkRateLimit(authResult.userId, "/api/tickets:get", 60, 60_000);
+  if (rateLimited) return rateLimited;
+
   try {
     const rows = await prisma.bugTicket.findMany({
       where: { userId: authResult.userId },

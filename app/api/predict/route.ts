@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireApiSession } from "@/lib/api-auth";
-import { checkDailyQuota, getDailyQuotaStatus } from "@/lib/daily-quota";
+import { getDailyQuotaStatus, reserveDailyQuota } from "@/lib/daily-quota";
 import {
   callMistralStructured,
   getMistralHttpError,
@@ -147,9 +147,6 @@ export async function POST(request: Request) {
   const rateLimited = checkRateLimit(authResult.userId, "/api/predict", 8, 60_000);
   if (rateLimited) return rateLimited;
 
-  const quotaBlocked = await checkDailyQuota(authResult.userId);
-  if (quotaBlocked) return quotaBlocked;
-
   let body: unknown;
   try {
     body = await request.json();
@@ -211,6 +208,9 @@ export async function POST(request: Request) {
     .join("\n");
 
   const evidenceCount = scans.length + grades.length;
+
+  const quota = await reserveDailyQuota(authResult.userId, "/api/predict");
+  if (!quota.allowed) return quota.errorResponse;
 
   try {
     const aiResult = await callMistralStructured({
@@ -305,5 +305,7 @@ export async function POST(request: Request) {
       "Could not generate a next-test prediction right now. Please try again."
     );
     return NextResponse.json({ error }, { status });
+  } finally {
+    await quota.release();
   }
 }

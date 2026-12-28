@@ -1,22 +1,5 @@
 import type { NextConfig } from "next";
 
-const isProd = process.env.NODE_ENV === "production";
-
-const cspDirectives = [
-  "default-src 'self'",
-  isProd
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  "img-src 'self' data: blob: https://lh3.googleusercontent.com",
-  "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",
-  "form-action 'self' https://accounts.google.com",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  "base-uri 'self'",
-].join("; ");
-
 const nextConfig: NextConfig = {
   output: "standalone",
   images: {
@@ -48,7 +31,16 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(), geolocation=()",
           },
-          { key: "Content-Security-Policy", value: cspDirectives },
+        ],
+      },
+      {
+        // Strict non-HTML CSP on API responses (page CSP nonces are issued per-request in proxy.ts).
+        source: "/api/(.*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; frame-ancestors 'none'",
+          },
         ],
       },
     ];

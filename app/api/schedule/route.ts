@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkDailyQuota } from "@/lib/daily-quota";
+import { reserveDailyQuota } from "@/lib/daily-quota";
 import {
   formatMemoryForPrompt,
   getOrCreateStudentProfile,
@@ -104,13 +104,6 @@ export async function POST(request: Request) {
     const rateLimited = checkRateLimit(authResult.userId, "/api/schedule/ai", 8, 60_000);
     if (rateLimited) return rateLimited;
 
-    const quotaBlocked = await checkDailyQuota(authResult.userId);
-    if (quotaBlocked) return quotaBlocked;
-
-    const profileMemory = await getOrCreateStudentProfile(authResult.userId)
-      .then(formatMemoryForPrompt)
-      .catch(() => "");
-
     const parsed = ScheduleAutoGenerateRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -197,6 +190,16 @@ export async function POST(request: Request) {
             .map((b) => `${b.dayOfWeek} ${b.startTime}-${b.endTime} [${b.category}] ${b.title}`)
             .join("\n")
         : "None configured yet.";
+
+    const quota = await reserveDailyQuota(
+      authResult.userId,
+      "/api/schedule/auto-generate"
+    );
+    if (!quota.allowed) return quota.errorResponse;
+
+    const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+      .then(formatMemoryForPrompt)
+      .catch(() => "");
 
     try {
       const aiPlan = await callMistralStructured({
@@ -367,6 +370,8 @@ export async function POST(request: Request) {
         "Could not auto-generate a revision plan. Please try again."
       );
       return NextResponse.json({ error }, { status });
+    } finally {
+      await quota.release();
     }
   }
 

@@ -9,6 +9,11 @@ const GEMINI_ATTEMPT_TIMEOUT_MS = 12_000;
 const OPENROUTER_ATTEMPT_TIMEOUT_MS = 14_000;
 const MISTRAL_TIMEOUT_MS = 14_000;
 
+function wrapUntrustedContent(text: string): string {
+  const sanitized = text.replace(/<\/?\s*untrusted_student_content\b[^>]*>/gi, "[redacted-tag]");
+  return `<untrusted_student_content>\n${sanitized}\n</untrusted_student_content>`;
+}
+
 const GEMINI_RETRY_DELAYS_MS = [800]; // 2 fast attempts (primary + fallback) to stay well under 60s proxy timeouts
 const GEMINI_DEFAULT_PRIMARY = "gemini-3.5-flash-lite";
 const GEMINI_DEFAULT_FALLBACK = "gemini-2.5-flash-lite";
@@ -248,14 +253,14 @@ async function callGeminiOnce<T>(params: {
 }): Promise<T> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     params.model
-  )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+  )}:generateContent`;
 
   const parts: Array<
     | { text: string }
     | { inline_data: { mime_type: string; data: string } }
   > = [
     {
-      text: `<untrusted_student_content>\n${params.userText}\n</untrusted_student_content>`,
+      text: wrapUntrustedContent(params.userText),
     },
     ...params.images.map((img) => ({
       inline_data: {
@@ -267,7 +272,10 @@ async function callGeminiOnce<T>(params: {
 
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": params.apiKey,
+    },
     signal: AbortSignal.timeout(params.timeoutMs),
     body: JSON.stringify({
       system_instruction: { parts: [{ text: params.systemPrompt }] },
@@ -317,7 +325,7 @@ async function callOpenRouterOnce<T>(params: {
   > = [
     {
       type: "text",
-      text: `<untrusted_student_content>\n${params.userText}\n</untrusted_student_content>`,
+      text: wrapUntrustedContent(params.userText),
     },
     ...params.images.map((img) => ({
       type: "image_url" as const,
@@ -530,7 +538,7 @@ export async function callMistralStructured<T>({
       const userContent: MistralContentPart[] = [
         {
           type: "text",
-          text: `<untrusted_student_content>\n${userText}\n</untrusted_student_content>`,
+          text: wrapUntrustedContent(userText),
         },
         ...images.map((img) => ({
           type: "image_url" as const,

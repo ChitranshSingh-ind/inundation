@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { checkDailyQuota } from "@/lib/daily-quota";
+import { reserveDailyQuota } from "@/lib/daily-quota";
 import {
   formatMemoryForPrompt,
   getOrCreateStudentProfile,
@@ -84,13 +84,6 @@ export async function POST(request: Request) {
 
   const rateLimited = checkRateLimit(authResult.userId, "/api/grade", 10, 60_000);
   if (rateLimited) return rateLimited;
-
-  const quotaBlocked = await checkDailyQuota(authResult.userId);
-  if (quotaBlocked) return quotaBlocked;
-
-  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
-    .then(formatMemoryForPrompt)
-    .catch(() => "");
 
   const contentType = request.headers.get("content-type") ?? "";
   let testId = "";
@@ -204,6 +197,13 @@ export async function POST(request: Request) {
 
   const model =
     validatedImages.length > 0 ? MISTRAL_VISION_MODEL : MISTRAL_TEXT_MODEL;
+
+  const quota = await reserveDailyQuota(authResult.userId, "/api/grade");
+  if (!quota.allowed) return quota.errorResponse;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
 
   try {
     const rawReport = await callMistralStructured({
@@ -353,5 +353,7 @@ export async function POST(request: Request) {
       "Could not grade the submitted answers. Please try again."
     );
     return NextResponse.json({ error }, { status });
+  } finally {
+    await quota.release();
   }
 }

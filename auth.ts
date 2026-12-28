@@ -60,6 +60,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (
           envEmail &&
           envPassword &&
+          envPassword.length >= 10 &&
           timingSafeMatch(parsed.data.email, envEmail) &&
           timingSafeMatch(parsed.data.password, envPassword)
         ) {

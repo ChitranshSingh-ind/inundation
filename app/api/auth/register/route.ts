@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { hashPasswordAsync } from "@/lib/password";
+import { consumeDummyPasswordCheck, hashPasswordAsync } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -56,8 +56,9 @@ export async function POST(request: Request) {
     });
 
     if (existing) {
+      await consumeDummyPasswordCheck(password);
       return NextResponse.json(
-        { error: "An account with this email already exists. Please sign in instead." },
+        { error: "Unable to complete registration with that email. If you already have an account, please sign in." },
         { status: 409 }
       );
     }
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json(
-        { error: "An account with this email already exists. Please sign in instead." },
+        { error: "Unable to complete registration with that email. If you already have an account, please sign in." },
         { status: 409 }
       );
     }

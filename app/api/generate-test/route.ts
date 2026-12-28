@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { checkDailyQuota } from "@/lib/daily-quota";
+import { reserveDailyQuota } from "@/lib/daily-quota";
 import {
   formatMemoryForPrompt,
   getOrCreateStudentProfile,
@@ -90,13 +90,6 @@ export async function POST(request: Request) {
   );
   if (rateLimited) return rateLimited;
 
-  const quotaBlocked = await checkDailyQuota(authResult.userId);
-  if (quotaBlocked) return quotaBlocked;
-
-  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
-    .then(formatMemoryForPrompt)
-    .catch(() => "");
-
   let body: unknown;
   try {
     body = await request.json();
@@ -154,6 +147,13 @@ export async function POST(request: Request) {
   ]
     .filter(Boolean)
     .join("\n") || "General curriculum fundamentals";
+
+  const quota = await reserveDailyQuota(authResult.userId, "/api/generate-test");
+  if (!quota.allowed) return quota.errorResponse;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
 
   try {
     const rawPaper = await callMistralStructured({
@@ -238,5 +238,7 @@ export async function POST(request: Request) {
       "Could not generate practice paper. Please try again."
     );
     return NextResponse.json({ error }, { status });
+  } finally {
+    await quota.release();
   }
 }

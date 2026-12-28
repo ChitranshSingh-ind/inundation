@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { checkDailyQuota } from "@/lib/daily-quota";
+import { reserveDailyQuota } from "@/lib/daily-quota";
 import {
   formatMemoryForPrompt,
   getOrCreateStudentProfile,
@@ -107,12 +107,13 @@ export async function POST(request: Request) {
   const rateLimited = checkRateLimit(authResult.userId, "/api/analyze", 10, 60_000);
   if (rateLimited) return rateLimited;
 
-  const quotaBlocked = await checkDailyQuota(authResult.userId);
-  if (quotaBlocked) return quotaBlocked;
-
-  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
-    .then(formatMemoryForPrompt)
-    .catch(() => "");
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 22 * 1024 * 1024) {
+    return NextResponse.json(
+      { error: "Request payload exceeds the 22 MB upload limit." },
+      { status: 413 }
+    );
+  }
 
   const contentType = request.headers.get("content-type") ?? "";
   let images: ValidatedImage[] = [];
@@ -182,6 +183,13 @@ export async function POST(request: Request) {
     if (validated.errorResponse) return validated.errorResponse;
     images = validated.images;
   }
+
+  const quota = await reserveDailyQuota(authResult.userId, "/api/analyze");
+  if (!quota.allowed) return quota.errorResponse;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
 
   try {
     const result = await callMistralStructured({
@@ -306,5 +314,7 @@ export async function POST(request: Request) {
       "Could not analyze the uploaded papers. Please try again with a clearer, well-lit photo."
     );
     return NextResponse.json({ error }, { status });
+  } finally {
+    await quota.release();
   }
 }
