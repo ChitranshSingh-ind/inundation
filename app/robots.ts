@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         "/tests",
         "/grade",
         "/schedule",
+        "/predict",
         "/progress",
         "/settings",
       ],

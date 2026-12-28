@@ -160,6 +160,8 @@ export const ScheduleAutoGenerateRequestSchema = z.object({
   preferredStartTime: z.string().regex(HHMM_REGEX).optional().default("16:00"),
   preferredEndTime: z.string().regex(HHMM_REGEX).optional().default("21:30"),
   sessionsPerWeek: z.number().int().min(1).max(14).optional().default(6),
+  obligationsPrompt: z.string().trim().max(1000).optional().default(""),
+  saveObligationsToTimetable: z.boolean().optional().default(true),
 });
 
 export const SchedulePatchRequestSchema = z
@@ -189,6 +191,21 @@ export const ScheduleUpdateRequestSchema = z.object({
 
 export const MistralSchedulePlanOutputSchema = z.object({
   summary: z.string().max(400).optional(),
+  respectedNote: z.string().max(400).optional(),
+  obligations: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(120),
+        detail: z.string().trim().max(240).optional().default(""),
+        category: z.enum(["FIXED", "PROTECTED"]).optional().default("PROTECTED"),
+        dayOfWeek: ScheduleDaySchema.optional().default("DAILY"),
+        startTime: z.string().regex(HHMM_REGEX),
+        endTime: z.string().regex(HHMM_REGEX),
+      })
+    )
+    .max(12)
+    .optional()
+    .default([]),
   blocks: z
     .array(
       z.object({
@@ -204,6 +221,47 @@ export const MistralSchedulePlanOutputSchema = z.object({
     )
     .min(1)
     .max(14),
+});
+
+export const PredictTestRequestSchema = z.object({
+  subject: z.string().trim().min(1).max(80),
+  examTitle: z.string().trim().max(120).optional().default(""),
+  syllabusNotes: z.string().trim().max(1200).optional().default(""),
+});
+
+export const MistralPredictTestOutputSchema = z.object({
+  examTitle: z.string().trim().min(1).max(160),
+  subject: z.string().trim().min(1).max(80),
+  confidence: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  readinessScore: z.number().min(0).max(100),
+  summary: z.string().trim().min(1).max(600),
+  predictedDifficultyMix: ScanDifficultyBreakdownSchema,
+  predictedTopics: z
+    .array(
+      z.object({
+        topic: z.string().trim().min(1).max(140),
+        likelihoodPct: z.number().min(1).max(100),
+        expectedFormat: z.enum(["MCQ", "SHORT", "LONG", "MIXED"]),
+        expectedMarks: z.number().int().min(1).max(40),
+        teacherAngle: z.string().trim().min(1).max(280),
+        studentStatus: z.enum(["WEAK", "SHAKY", "STRONG"]),
+      })
+    )
+    .min(2)
+    .max(8),
+  likelyTraps: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
+  predictedQuestions: z
+    .array(
+      z.object({
+        type: z.enum(["MCQ", "SHORT", "LONG"]),
+        marks: z.number().int().min(1).max(20),
+        topicTag: z.string().trim().min(1).max(80),
+        prompt: z.string().trim().min(1).max(500),
+      })
+    )
+    .min(2)
+    .max(6),
+  gamePlan: z.array(z.string().trim().min(1).max(280)).min(2).max(6),
 });
 
 export const BugTicketCreateSchema = z.object({

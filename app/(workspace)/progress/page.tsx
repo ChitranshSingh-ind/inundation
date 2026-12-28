@@ -102,7 +102,7 @@ export default function ProgressPage() {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
-        indexLabel="05 / PROGRESS"
+        indexLabel="06 / PROGRESS"
         title="Study progress."
         subtitle="Track your saved paper scans, practice tests, grading trends, subject coverage, and priority weak topics across your study ledger."
       />
@@ -145,7 +145,7 @@ export default function ProgressPage() {
                 key={card.label}
                 className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]"
               >
-                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
                   {card.label}
                 </p>
                 <p className="mt-2 font-serif text-4xl tracking-tight text-ink">
@@ -181,7 +181,7 @@ export default function ProgressPage() {
                       title={`${point.title} — ${point.score}/${point.total} (${point.percent}%)`}
                       className="group flex min-w-[54px] flex-1 flex-col items-center gap-2"
                     >
-                      <span className="font-mono text-[10px] text-ink-muted group-hover:text-accent">
+                      <span className="font-mono text-[11px] text-ink-muted group-hover:text-accent">
                         {point.percent}%
                       </span>
                       <div className="flex h-36 w-full max-w-[44px] items-end border-b border-ink bg-paper">
@@ -190,7 +190,7 @@ export default function ProgressPage() {
                           style={{ height: `${Math.max(6, point.percent)}%` }}
                         />
                       </div>
-                      <span className="font-mono text-[10px] text-ink-muted">
+                      <span className="font-mono text-[11px] text-ink-muted">
                         {new Date(point.createdAt).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
@@ -241,19 +241,27 @@ export default function ProgressPage() {
                 <div className="rounded-sm border border-rule bg-surface p-6 lg:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
                     <div>
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                      <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
                         LONGITUDINAL LEARNING MEMORY
                       </p>
                       <h2 className="mt-1 font-serif text-2xl text-ink">
                         Test-Maker Profile
                       </h2>
                     </div>
-                    <Link
-                      href="/settings"
-                      className="font-mono text-[11px] uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
-                    >
-                      EDIT PROFILE →
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <Link
+                        href="/predict"
+                        className="font-mono text-[11px] uppercase tracking-wider text-accent underline underline-offset-4 hover:text-ink"
+                      >
+                        FORECAST NEXT TEST →
+                      </Link>
+                      <Link
+                        href="/settings"
+                        className="font-mono text-[11px] uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
+                      >
+                        EDIT PROFILE →
+                      </Link>
+                    </div>
                   </div>
 
                   {data.studentProfile.teacherStyle.papersAnalyzed === 0 &&
@@ -266,7 +274,7 @@ export default function ProgressPage() {
                   ) : (
                     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
                           LEARNED HABITS ({data.studentProfile.teacherStyle.papersAnalyzed} PAPER
                           {data.studentProfile.teacherStyle.papersAnalyzed === 1 ? "" : "S"})
                         </p>
@@ -283,7 +291,7 @@ export default function ProgressPage() {
                         </ul>
                       </div>
                       <div>
-                        <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                           FAVORITE TESTED TOPICS
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -310,7 +318,7 @@ export default function ProgressPage() {
 
               {data.quota && (
                 <div className="rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
                     DAILY ALLOWANCE
                   </p>
                   <p className="mt-2 font-serif text-3xl text-ink">
@@ -341,7 +349,7 @@ export default function ProgressPage() {
           <section className="rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
                   FROM YOUR RECENT SCANS
                 </p>
                 <h2 className="mt-1 font-serif text-2xl text-ink">
@@ -374,7 +382,7 @@ export default function ProgressPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
                             topic.priority === "HIGH"
                               ? "border-accent text-accent"
                               : "border-gold text-gold"
@@ -382,7 +390,7 @@ export default function ProgressPage() {
                         >
                           {topic.priority}
                         </span>
-                        <span className="font-mono text-[10px] uppercase text-ink-muted">
+                        <span className="font-mono text-[11px] uppercase text-ink-muted">
                           {topic.subject}
                         </span>
                       </div>
@@ -452,7 +460,7 @@ export default function ProgressPage() {
                     >
                       <div>
                         <p className="font-medium text-ink">{item.title}</p>
-                        <p className="font-mono text-[10px] text-ink-muted">
+                        <p className="font-mono text-[11px] text-ink-muted">
                           {new Date(item.createdAt).toLocaleString("en-US")}
                         </p>
                       </div>

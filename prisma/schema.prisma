@@ -36,8 +36,9 @@ model User {
   studentProfile StudentProfile?
   scanAnalyses   ScanAnalysis[]
   practiceTests  PracticeTest[]
-  gradedAttempts GradedAttempt[]
-  scheduleItems  ScheduleItem[]
+  gradedAttempts  GradedAttempt[]
+  testPredictions TestPrediction[]
+  scheduleItems   ScheduleItem[]
   adminAuditLogs AdminAuditLog[] @relation("AdminActorLogs")
   aiUsageLogs    AiUsageLog[]
   bugTickets     BugTicket[]
@@ -183,6 +184,7 @@ model StudentProfile {
   curriculum         String   @default("")
   targetExam         String   @default("")
   studyGoal          String   @default("")
+  obligationsNote    String   @default("")
   weakTopics         Json     @default("[]")
   strongTopics       Json     @default("[]")
   mistakePatterns    Json     @default("[]")
@@ -193,6 +195,21 @@ model StudentProfile {
   updatedAt          DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TestPrediction {
+  id             String   @id @default(cuid())
+  userId         String
+  subject        String
+  examTitle      String   @default("")
+  confidence     String   @default("MEDIUM")
+  readinessScore Int      @default(50)
+  payload        Json
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 enum BugTicketStatus {

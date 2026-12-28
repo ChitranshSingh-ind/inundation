@@ -41,6 +41,7 @@ export interface StudentProfileDTO {
   curriculum: string;
   targetExam: string;
   studyGoal: string;
+  obligationsNote: string;
   weakTopics: WeakTopicMemory[];
   strongTopics: StrongTopicMemory[];
   mistakePatterns: MistakePatternMemory[];
@@ -108,6 +109,7 @@ function toDTO(row: {
   curriculum: string;
   targetExam: string;
   studyGoal: string;
+  obligationsNote: string;
   weakTopics: unknown;
   strongTopics: unknown;
   mistakePatterns: unknown;
@@ -121,6 +123,7 @@ function toDTO(row: {
     curriculum: row.curriculum,
     targetExam: row.targetExam,
     studyGoal: row.studyGoal,
+    obligationsNote: row.obligationsNote,
     weakTopics: asArray<WeakTopicMemory>(row.weakTopics).slice(0, 20),
     strongTopics: asArray<StrongTopicMemory>(row.strongTopics).slice(0, 16),
     mistakePatterns: asArray<MistakePatternMemory>(row.mistakePatterns).slice(0, 12),
@@ -153,6 +156,7 @@ export async function updateStudentProfileFields(
     curriculum?: string;
     targetExam?: string;
     studyGoal?: string;
+    obligationsNote?: string;
   }
 ): Promise<StudentProfileDTO> {
   const data: {
@@ -160,11 +164,15 @@ export async function updateStudentProfileFields(
     curriculum?: string;
     targetExam?: string;
     studyGoal?: string;
+    obligationsNote?: string;
   } = {};
   if (typeof fields.gradeLevel === "string") data.gradeLevel = fields.gradeLevel.trim().slice(0, 60);
   if (typeof fields.curriculum === "string") data.curriculum = fields.curriculum.trim().slice(0, 60);
   if (typeof fields.targetExam === "string") data.targetExam = fields.targetExam.trim().slice(0, 120);
   if (typeof fields.studyGoal === "string") data.studyGoal = fields.studyGoal.trim().slice(0, 500);
+  if (typeof fields.obligationsNote === "string") {
+    data.obligationsNote = fields.obligationsNote.trim().slice(0, 1000);
+  }
 
   const row = await prisma.studentProfile.upsert({
     where: { userId },

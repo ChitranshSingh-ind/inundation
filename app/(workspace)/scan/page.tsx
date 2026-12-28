@@ -275,7 +275,7 @@ export default function ScanPage() {
               </p>
 
               <label className="mt-4 block max-w-sm">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                   SUBJECT / TITLE (OPTIONAL)
                 </span>
                 <input
@@ -333,7 +333,7 @@ export default function ScanPage() {
                       alt={item.file.name}
                       className="h-24 w-full object-cover"
                     />
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 font-mono text-[10px] text-ink">
+                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 font-mono text-[11px] text-ink">
                       <span className="truncate">{item.file.name}</span>
                       <button
                         type="button"
@@ -397,14 +397,14 @@ export default function ScanPage() {
         {/* Summary, Difficulty Breakdown & Focus Areas */}
         <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="rounded-sm border border-rule bg-surface p-5 lg:col-span-5">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
               EXTRACTED SUMMARY
             </p>
             <p className="mt-2 text-sm leading-relaxed text-ink">{summary}</p>
           </div>
 
           <div className="rounded-sm border border-rule bg-surface p-5 lg:col-span-3">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
               DIFFICULTY BREAKDOWN
             </p>
             <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-[2px] border border-rule bg-paper">
@@ -432,7 +432,7 @@ export default function ScanPage() {
           </div>
 
           <div className="rounded-sm border border-rule bg-surface p-5 lg:col-span-4">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
               RECOMMENDED FOCUS AREAS
             </p>
             <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink">
@@ -478,11 +478,11 @@ export default function ScanPage() {
 
                   <div className="md:col-span-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                         {item.subject}
                       </p>
                       <span
-                        className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${
+                        className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${
                           DIFFICULTY_BADGE[diff] ?? DIFFICULTY_BADGE.medium
                         }`}
                       >
@@ -517,14 +517,14 @@ export default function ScanPage() {
                           style={{ width: `${Math.min(100, Math.max(8, weight))}%` }}
                         />
                       </div>
-                      <p className="mt-1 font-mono text-[10px] text-ink-muted">
+                      <p className="mt-1 font-mono text-[11px] text-ink-muted">
                         WEIGHT {weight}%
                       </p>
                     </div>
                   </div>
 
                   <div className="md:col-span-3">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted md:hidden">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted md:hidden">
                       SPOTTED MISTAKES
                     </p>
                     <p className="text-sm text-ink">
@@ -533,7 +533,7 @@ export default function ScanPage() {
                   </div>
 
                   <div className="md:col-span-3">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted md:hidden">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted md:hidden">
                       WHY REVISE FIRST
                     </p>
                     <p className="text-sm text-ink-muted">
@@ -581,7 +581,7 @@ export default function ScanPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                         {item.topics.length} TOPIC(S) ·{" "}
                         {new Date(item.createdAt).toLocaleDateString("en-US", {
                           month: "short",
@@ -590,7 +590,7 @@ export default function ScanPage() {
                         })}
                       </span>
                       {isSelected && (
-                        <span className="font-mono text-[10px] font-semibold text-accent">
+                        <span className="font-mono text-[11px] font-semibold text-accent">
                           VIEWING
                         </span>
                       )}

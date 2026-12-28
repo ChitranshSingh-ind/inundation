@@ -51,11 +51,13 @@ function TestsWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlScanId = searchParams.get("scanId") ?? "";
+  const urlSubject = searchParams.get("subject") ?? "";
+  const urlTopics = searchParams.get("topics") ?? "";
 
   const [scans, setScans] = useState<ScanHistoryItem[]>([]);
   const [selectedScanId, setSelectedScanId] = useState<string>(urlScanId);
-  const [customTopics, setCustomTopics] = useState("");
-  const [subject, setSubject] = useState("Mathematics");
+  const [customTopics, setCustomTopics] = useState(urlTopics);
+  const [subject, setSubject] = useState(urlSubject || "Mathematics");
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
   const [questionCount, setQuestionCount] = useState(4);
 
@@ -113,7 +115,7 @@ function TestsWorkspace() {
         if (testData?.paper) {
           setPaper(testData.paper);
           setIsSample(Boolean(testData.isSample));
-          if (!urlScanId) {
+          if (!urlScanId && !urlSubject) {
             setSubject(testData.paper.subject);
           }
           setDifficulty(normalizeDifficulty(testData.paper.difficulty));
@@ -135,7 +137,7 @@ function TestsWorkspace() {
     return () => {
       active = false;
     };
-  }, [urlScanId]);
+  }, [urlScanId, urlSubject]);
 
   const handleScanChange = (scanId: string) => {
     setSelectedScanId(scanId);
@@ -253,7 +255,7 @@ function TestsWorkspace() {
         <section className="mt-8 rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <label className="block md:col-span-4">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 SOURCE SCAN (OPTIONAL)
               </span>
               <select
@@ -276,7 +278,7 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-3">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 SUBJECT
               </span>
               <input
@@ -294,7 +296,7 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 DIFFICULTY
               </span>
               <select
@@ -311,7 +313,7 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-1">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 COUNT
               </span>
               <select
@@ -340,7 +342,7 @@ function TestsWorkspace() {
           </div>
 
           <label className="mt-4 block">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
               CUSTOM TOPICS / FOCUS (OPTIONAL)
             </span>
             <input
@@ -430,10 +432,10 @@ function TestsWorkspace() {
                     <span className="font-mono text-sm font-semibold text-ink">
                       {q.number}.
                     </span>
-                    <span className="rounded-[2px] border border-rule px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="rounded-[2px] border border-rule px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       {q.type}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       {q.topicTag}
                     </span>
                   </div>
@@ -552,7 +554,7 @@ function TestsWorkspace() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       <span>
                         {item.subject} · {formatDifficultyLabel(item.difficulty)} ·{" "}
                         {item.totalMarks}m

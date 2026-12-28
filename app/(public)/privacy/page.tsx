@@ -48,11 +48,13 @@ export default function PrivacyPage() {
               Photos of worksheets, class notes, and handwritten answers you
               upload are processed by AI services to generate weak-topic
               summaries, practice questions, grading feedback, and weekly study
-              plans. Depending on availability, requests may be processed by{" "}
+              plans, and next-test forecasts. Depending on availability, requests
+              may be processed by{" "}
               <span className="font-medium text-ink">Google Gemini</span>,{" "}
               <span className="font-medium text-ink">OpenRouter</span>, or{" "}
               <span className="font-medium text-ink">Mistral AI</span>. Your
-              saved study records, scores, and schedule stay private to your
+              saved study records, study profile, learned test-maker habits,
+              obligations note, scores, and schedule stay private to your
               account.
             </p>
           </section>
@@ -64,8 +66,8 @@ export default function PrivacyPage() {
             <p className="mt-2 text-ink-muted">
               Inundation uses essential sign-in cookies only to keep you logged
               in across your workspace pages (Scan, Tests, Grade, Schedule,
-              Progress, and Settings). We do not use advertising or cross-site
-              tracking cookies.
+              Predict, Progress, and Settings). We do not use advertising or
+              cross-site tracking cookies.
             </p>
           </section>
 
@@ -75,8 +77,9 @@ export default function PrivacyPage() {
             </h2>
             <p className="mt-2 text-ink-muted">
               We never sell or rent student data. You can download a copy of your
-              study records, delete individual scans/tests/reports from Progress,
-              or permanently delete your account at any time inside{" "}
+              study records, reset learned memory, delete individual scans, tests,
+              reports, or forecasts, or permanently delete your account at any
+              time inside{" "}
               <Link
                 href="/settings"
                 className="text-ink underline underline-offset-4 hover:text-accent"

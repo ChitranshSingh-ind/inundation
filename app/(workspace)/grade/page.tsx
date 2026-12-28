@@ -267,7 +267,7 @@ function GradeWorkspace() {
         <section className="space-y-6 lg:col-span-5">
           <div className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
             <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 SELECT PRACTICE PAPER
               </span>
               {papers.length === 0 ? (
@@ -294,7 +294,7 @@ function GradeWorkspace() {
 
             {/* Typed Answer Inputs */}
             <div className="mt-5 space-y-3 border-t border-dashed border-rule pt-4">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 TYPED ANSWERS (OPTIONAL IF UPLOADING PHOTO)
               </p>
               <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
@@ -375,7 +375,7 @@ function GradeWorkspace() {
                         alt={item.file.name}
                         className="h-16 w-full object-cover"
                       />
-                      <div className="flex items-center justify-between px-1.5 py-1 font-mono text-[9px] text-ink">
+                      <div className="flex items-center justify-between px-1.5 py-1 font-mono text-[11px] text-ink">
                         <span className="truncate">{item.file.name}</span>
                         <button
                           type="button"
@@ -425,7 +425,7 @@ function GradeWorkspace() {
               </div>
 
               <div className="inline-flex shrink-0 flex-col items-center justify-center rounded-[2px] border-2 border-accent px-4 py-2 text-center">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-accent">
+                <span className="font-mono text-[11px] uppercase tracking-widest text-accent">
                   SCORE · {percentScore}%
                 </span>
                 <span className="font-mono text-2xl font-semibold tracking-tight text-accent">
@@ -443,7 +443,7 @@ function GradeWorkspace() {
                         Q{row.number}
                       </span>
                       <span
-                        className={`inline-block rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${
+                        className={`inline-block rounded-[2px] border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider ${
                           ERROR_TAG_STYLES[row.errorType] ?? ERROR_TAG_STYLES["CONCEPT GAP"]
                         }`}
                       >
@@ -464,7 +464,7 @@ function GradeWorkspace() {
                   {(row.studentAnswer || row.correctAnswer) && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="rounded-[2px] border border-rule bg-paper p-2.5">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                           YOUR ANSWER
                         </p>
                         <p className="mt-1 text-xs text-ink">
@@ -472,7 +472,7 @@ function GradeWorkspace() {
                         </p>
                       </div>
                       <div className="rounded-[2px] border border-forest/30 bg-paper p-2.5">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-forest">
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-forest">
                           EXPECTED / CORRECT
                         </p>
                         <p className="mt-1 text-xs text-ink">
@@ -598,7 +598,7 @@ function GradeWorkspace() {
                         setCheckedSteps({});
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
-                      className="font-mono text-[10px] font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer"
+                      className="font-mono text-[11px] font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer"
                     >
                       {isSelected ? "VIEWING" : "OPEN REPORT"}
                     </button>

@@ -19,6 +19,7 @@ const WORKSPACE_LINKS = [
   { label: "Tests", href: "/tests" },
   { label: "Grade", href: "/grade" },
   { label: "Schedule", href: "/schedule" },
+  { label: "Predict", href: "/predict" },
   { label: "Progress", href: "/progress" },
 ];
 

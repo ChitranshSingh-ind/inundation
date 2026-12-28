@@ -43,9 +43,17 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
   },
   {
     number: "05",
+    title: "Predict",
+    description:
+      "Forecast likely next-test topics, teacher traps, and sample prompts from your past papers.",
+    href: "/predict",
+    routeLabel: "/predict",
+  },
+  {
+    number: "06",
     title: "Progress",
     description:
-      "Review subject mastery, recurring mistake patterns, and your saved study archive.",
+      "Review subject mastery, learned test-maker habits, and your saved study archive.",
     href: "/progress",
     routeLabel: "/progress",
   },
@@ -62,7 +70,7 @@ export function StudyLoop() {
               THE CLOSED STUDY LOOP
             </p>
             <h2 className="mt-2 font-serif text-3xl tracking-tight text-ink sm:text-4xl">
-              Five connected steps, start to finish.
+              Six connected steps, start to finish.
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-ink-muted">

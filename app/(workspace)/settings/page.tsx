@@ -278,7 +278,7 @@ export default function AccountSettingsPage() {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
-        indexLabel="06 / ACCOUNT"
+        indexLabel="07 / ACCOUNT"
         title="Account & privacy."
         subtitle="Update your profile, manage sign-in credentials, download a copy of your study data, or delete your account."
       />
@@ -307,7 +307,7 @@ export default function AccountSettingsPage() {
 
               <form onSubmit={handleSaveName} className="space-y-4">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     DISPLAY NAME
                   </span>
                   <input
@@ -360,7 +360,7 @@ export default function AccountSettingsPage() {
               <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
                 {account.hasPassword && (
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       CURRENT PASSWORD
                     </span>
                     <input
@@ -375,7 +375,7 @@ export default function AccountSettingsPage() {
                 )}
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     NEW PASSWORD
                   </span>
                   <input
@@ -391,7 +391,7 @@ export default function AccountSettingsPage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     CONFIRM PASSWORD
                   </span>
                   <input
@@ -425,7 +425,7 @@ export default function AccountSettingsPage() {
             <section className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
                     DAILY STUDY ALLOWANCE
                   </p>
                   <p className="mt-1 font-serif text-2xl text-ink">
@@ -478,7 +478,7 @@ export default function AccountSettingsPage() {
               <form onSubmit={handleSaveStudyProfile} className="space-y-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       GRADE / YEAR
                     </span>
                     <input
@@ -491,7 +491,7 @@ export default function AccountSettingsPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                       CURRICULUM / BOARD
                     </span>
                     <input
@@ -506,7 +506,7 @@ export default function AccountSettingsPage() {
                 </div>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     TARGET EXAM
                   </span>
                   <input
@@ -520,7 +520,7 @@ export default function AccountSettingsPage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     STUDY NOTES / GOALS
                   </span>
                   <textarea
@@ -577,7 +577,7 @@ export default function AccountSettingsPage() {
                 <div className="space-y-4 text-xs">
                   {studyProfile.teacherStyle.questionHabits.length > 0 && (
                     <div>
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
                         TEST-MAKER HABITS &amp; TRAPS
                       </p>
                       <ul className="mt-1.5 space-y-1 text-ink">
@@ -590,7 +590,7 @@ export default function AccountSettingsPage() {
 
                   {studyProfile.weakTopics.length > 0 && (
                     <div>
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                         RECURRING WEAK TOPICS
                       </p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -608,7 +608,7 @@ export default function AccountSettingsPage() {
 
                   {studyProfile.mistakePatterns.length > 0 && (
                     <div>
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                         MISTAKE PATTERNS
                       </p>
                       <ul className="mt-1.5 space-y-1 text-ink-muted">

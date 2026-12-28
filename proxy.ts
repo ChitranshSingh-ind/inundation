@@ -28,6 +28,7 @@ export const config = {
     "/tests/:path*",
     "/grade/:path*",
     "/schedule/:path*",
+    "/predict/:path*",
     "/progress/:path*",
     "/settings/:path*",
   ],

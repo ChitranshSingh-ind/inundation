@@ -29,6 +29,9 @@ export async function GET() {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
 
+  const rateLimited = checkRateLimit(authResult.userId, "/api/grade:get", 60, 60_000);
+  if (rateLimited) return rateLimited;
+
   const rows = await prisma.gradedAttempt.findMany({
     where: { userId: authResult.userId },
     orderBy: { createdAt: "desc" },

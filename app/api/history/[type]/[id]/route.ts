@@ -4,7 +4,7 @@ import { requireApiSession } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 
-const TypeSchema = z.enum(["scan", "test", "grade"]);
+const TypeSchema = z.enum(["scan", "test", "grade", "prediction"]);
 const IdSchema = z.string().trim().min(1).max(64);
 
 interface RouteContext {
@@ -46,6 +46,16 @@ export async function DELETE(_request: Request, context: RouteContext) {
       });
       if (deleted.count === 0) {
         return NextResponse.json({ error: "Practice test not found." }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true, deletedId: id });
+    }
+
+    if (type === "prediction") {
+      const deleted = await prisma.testPrediction.deleteMany({
+        where: { id, userId: authResult.userId },
+      });
+      if (deleted.count === 0) {
+        return NextResponse.json({ error: "Prediction not found." }, { status: 404 });
       }
       return NextResponse.json({ ok: true, deletedId: id });
     }

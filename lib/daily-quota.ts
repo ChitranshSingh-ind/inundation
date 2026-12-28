@@ -8,6 +8,7 @@ export const AI_QUOTA_ROUTES = [
   "/api/analyze",
   "/api/generate-test",
   "/api/grade",
+  "/api/predict",
   "/api/schedule/auto-generate",
 ] as const;
 

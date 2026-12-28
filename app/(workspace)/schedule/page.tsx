@@ -63,6 +63,8 @@ export default function SchedulePage() {
   const [prefStart, setPrefStart] = useState("16:00");
   const [prefEnd, setPrefEnd] = useState("21:30");
   const [sessionsPerWeek, setSessionsPerWeek] = useState(6);
+  const [obligationsPrompt, setObligationsPrompt] = useState("");
+  const [saveObligationsToTimetable, setSaveObligationsToTimetable] = useState(true);
   const [replaceExistingRevision, setReplaceExistingRevision] = useState(true);
 
   const [isBusy, setIsBusy] = useState(false);
@@ -81,7 +83,11 @@ export default function SchedulePage() {
           }
           return null;
         }
-        return (await res.json()) as { blocks?: ScheduleBlock[]; isSample?: boolean };
+        return (await res.json()) as {
+          blocks?: ScheduleBlock[];
+          isSample?: boolean;
+          obligationsNote?: string;
+        };
       })
       .then((data) => {
         if (!active) return;
@@ -91,6 +97,9 @@ export default function SchedulePage() {
         } else {
           setBlocks(DEFAULT_SCHEDULE_BLOCKS);
           setIsSample(true);
+        }
+        if (data?.obligationsNote) {
+          setObligationsPrompt(data.obligationsNote);
         }
       })
       .catch(() => {
@@ -286,12 +295,16 @@ export default function SchedulePage() {
           preferredStartTime: prefStart,
           preferredEndTime: prefEnd,
           sessionsPerWeek,
+          obligationsPrompt: obligationsPrompt.trim(),
+          saveObligationsToTimetable,
         }),
       });
 
       const data = (await res.json().catch(() => ({}))) as {
         blocks?: ScheduleBlock[];
         summary?: string;
+        respectedNote?: string;
+        savedObligationsCount?: number;
         error?: string;
       };
 
@@ -304,9 +317,14 @@ export default function SchedulePage() {
         setBlocks(data.blocks);
         setIsSample(false);
       }
-      setNotice(
-        data.summary ?? "Conflict-free revision plan generated and saved."
-      );
+      const extras = [
+        data.summary ?? "Conflict-free revision plan generated and saved.",
+        data.respectedNote ? data.respectedNote : "",
+        data.savedObligationsCount
+          ? `Added ${data.savedObligationsCount} obligation block(s) to your timetable.`
+          : "",
+      ].filter(Boolean);
+      setNotice(extras.join(" "));
     } catch {
       setError("Network error while generating revision plan.");
     } finally {
@@ -330,20 +348,20 @@ export default function SchedulePage() {
       <section className="mt-8 rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="flex-1">
-            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
-              <Sparkles className="h-3.5 w-3.5" /> SMART PLANNER
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> SMART PLANNER
             </p>
             <h2 className="mt-1 font-serif text-2xl text-ink">
               Auto-Generate Revision Plan
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              Pulls weak topics from your latest scans and graded attempts, and places non-overlapping revision blocks around your FIXED and PROTECTED time.
+              Describe your obligations, energy limits, and weak spots below. The planner builds conflict-free revision slots around your FIXED and PROTECTED time.
             </p>
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 WINDOW START
               </span>
               <input
@@ -354,7 +372,7 @@ export default function SchedulePage() {
               />
             </label>
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 WINDOW END
               </span>
               <input
@@ -365,7 +383,7 @@ export default function SchedulePage() {
               />
             </label>
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 SESSIONS
               </span>
               <select
@@ -391,15 +409,63 @@ export default function SchedulePage() {
           </div>
         </div>
 
-        <label className="mt-3 inline-flex items-center gap-2 font-mono text-[11px] text-ink-muted cursor-pointer">
-          <input
-            type="checkbox"
-            checked={replaceExistingRevision}
-            onChange={(e) => setReplaceExistingRevision(e.target.checked)}
-            className="accent-accent-btn"
-          />
-          Replace existing REVISION blocks (keeps all FIXED &amp; PROTECTED blocks untouched)
-        </label>
+        <div className="mt-4 border-t border-dashed border-rule pt-4">
+          <label className="block">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+              OBLIGATIONS, ROUTINES &amp; ENERGY CONSTRAINTS
+            </span>
+            <textarea
+              rows={3}
+              maxLength={1000}
+              value={obligationsPrompt}
+              onChange={(e) => setObligationsPrompt(e.target.value)}
+              placeholder="e.g., Basketball practice Tue & Thu 17:00-18:30, family dinner daily 19:00-20:00, dentist Wed 16:00-17:00. Keep Sundays light and avoid studying after 21:00."
+              className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
+            />
+          </label>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[
+              "Sports Tue & Thu 17:00–18:30",
+              "Family dinner daily 19:00–20:00",
+              "No studying after 21:00",
+              "Light review on Sunday",
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() =>
+                  setObligationsPrompt((prev) =>
+                    prev.trim() ? `${prev.trim().replace(/[.,;]?$/, ".")} ${chip}` : chip
+                  )
+                }
+                className="rounded-[2px] border border-rule bg-paper px-2 py-1 font-mono text-[11px] text-ink-muted transition-colors hover:border-ink hover:text-ink cursor-pointer"
+              >
+                + {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+          <label className="inline-flex items-center gap-2 font-mono text-[11px] text-ink-muted cursor-pointer">
+            <input
+              type="checkbox"
+              checked={replaceExistingRevision}
+              onChange={(e) => setReplaceExistingRevision(e.target.checked)}
+              className="accent-accent-btn"
+            />
+            Replace existing REVISION blocks (keeps FIXED &amp; PROTECTED untouched)
+          </label>
+          <label className="inline-flex items-center gap-2 font-mono text-[11px] text-ink-muted cursor-pointer">
+            <input
+              type="checkbox"
+              checked={saveObligationsToTimetable}
+              onChange={(e) => setSaveObligationsToTimetable(e.target.checked)}
+              className="accent-accent-btn"
+            />
+            Also save timed obligations from prompt to timetable
+          </label>
+        </div>
       </section>
 
       {error && (
@@ -444,7 +510,7 @@ export default function SchedulePage() {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="font-mono text-[10px] text-ink-muted underline hover:text-ink cursor-pointer"
+                  className="font-mono text-[11px] text-ink-muted underline hover:text-ink cursor-pointer"
                 >
                   CANCEL
                 </button>
@@ -454,7 +520,7 @@ export default function SchedulePage() {
             <div className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     CATEGORY
                   </span>
                   <select
@@ -469,7 +535,7 @@ export default function SchedulePage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     DAY
                   </span>
                   <select
@@ -489,7 +555,7 @@ export default function SchedulePage() {
               </div>
 
               <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                   TITLE
                 </span>
                 <input
@@ -503,7 +569,7 @@ export default function SchedulePage() {
               </label>
 
               <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                   NOTE (OPTIONAL)
                 </span>
                 <input
@@ -518,7 +584,7 @@ export default function SchedulePage() {
 
               <div className="grid grid-cols-3 gap-2">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     START
                   </span>
                   <input
@@ -530,7 +596,7 @@ export default function SchedulePage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     END
                   </span>
                   <input
@@ -542,7 +608,7 @@ export default function SchedulePage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                     PRIORITY
                   </span>
                   <select
@@ -575,7 +641,7 @@ export default function SchedulePage() {
           <div className="rounded-sm border border-ink bg-surface p-5 shadow-[4px_4px_0px_var(--shadow-ink)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                   {isSample ? "SAMPLE TIMETABLE" : "SAVED"}
                 </p>
                 <h2 className="mt-0.5 font-serif text-2xl text-ink">
@@ -584,7 +650,7 @@ export default function SchedulePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-[4px] border border-rule bg-paper p-0.5 font-mono text-[10px]">
+                <div className="inline-flex rounded-[4px] border border-rule bg-paper p-0.5 font-mono text-[11px]">
                   <button
                     type="button"
                     onClick={() => setViewMode("weekly")}
@@ -614,7 +680,7 @@ export default function SchedulePage() {
                     type="button"
                     onClick={handleSaveSampleDay}
                     disabled={isBusy}
-                    className="rounded-[4px] border border-ink bg-paper px-2.5 py-1.5 font-mono text-[10px] font-medium text-ink hover:bg-ink hover:text-paper cursor-pointer"
+                    className="rounded-[4px] border border-ink bg-paper px-2.5 py-1.5 font-mono text-[11px] font-medium text-ink hover:bg-ink hover:text-paper cursor-pointer"
                   >
                     SAVE SAMPLE
                   </button>
@@ -622,7 +688,7 @@ export default function SchedulePage() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b border-dashed border-rule pb-3 font-mono text-[10px]">
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b border-dashed border-rule pb-3 font-mono text-[11px]">
               <span className="text-ink-muted">■ FIXED</span>
               <span className="text-accent">■ REVISION</span>
               <span className="text-forest">□ PROTECTED REST &amp; LIFE</span>
@@ -648,13 +714,13 @@ export default function SchedulePage() {
                         <span className="font-mono text-xs font-semibold text-ink">
                           {SCHEDULE_DAY_LABELS[day].toUpperCase()}
                         </span>
-                        <span className="font-mono text-[10px] text-ink-muted">
+                        <span className="font-mono text-[11px] text-ink-muted">
                           {dayBlocks.length}
                         </span>
                       </div>
 
                       {dayBlocks.length === 0 ? (
-                        <p className="py-4 text-center font-mono text-[10px] text-ink-muted">
+                        <p className="py-4 text-center font-mono text-[11px] text-ink-muted">
                           OPEN DAY
                         </p>
                       ) : (
@@ -666,7 +732,7 @@ export default function SchedulePage() {
                                 key={`${day}-${block.id}`}
                                 className={`rounded-[2px] border px-2.5 py-2 text-xs ${meta.chipClass}`}
                               >
-                                <div className="flex items-center justify-between gap-1 font-mono text-[9px] text-ink-muted">
+                                <div className="flex items-center justify-between gap-1 font-mono text-[11px] text-ink-muted">
                                   <span>
                                     {block.startTime}–{block.endTime}
                                     {block.dayOfWeek === "DAILY" ? " · DAILY" : ""}
@@ -714,7 +780,7 @@ export default function SchedulePage() {
                       className={`flex items-start justify-between gap-3 rounded-[2px] px-4 py-3 ${meta.containerClass}`}
                     >
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                           <span className={`font-semibold uppercase ${meta.badgeClass}`}>
                             {meta.badge}
                           </span>

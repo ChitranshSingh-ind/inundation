@@ -4,6 +4,7 @@ import { checkDailyQuota } from "@/lib/daily-quota";
 import {
   formatMemoryForPrompt,
   getOrCreateStudentProfile,
+  updateStudentProfileFields,
 } from "@/lib/student-memory";
 import { requireApiSession } from "@/lib/api-auth";
 import {
@@ -67,15 +68,24 @@ export async function GET() {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
 
-  const blocks = await listUserBlocks(authResult.userId);
+  const rateLimited = checkRateLimit(authResult.userId, "/api/schedule:get", 60, 60_000);
+  if (rateLimited) return rateLimited;
+
+  const [blocks, profile] = await Promise.all([
+    listUserBlocks(authResult.userId),
+    getOrCreateStudentProfile(authResult.userId).catch(() => null),
+  ]);
+  const obligationsNote = profile?.obligationsNote ?? "";
+
   if (blocks.length === 0) {
     return NextResponse.json({
       blocks: DEFAULT_SCHEDULE_BLOCKS,
       isSample: true,
+      obligationsNote,
     });
   }
 
-  return NextResponse.json({ blocks, isSample: false });
+  return NextResponse.json({ blocks, isSample: false, obligationsNote });
 }
 
 export async function POST(request: Request) {
@@ -114,7 +124,15 @@ export async function POST(request: Request) {
       preferredStartTime,
       preferredEndTime,
       sessionsPerWeek,
+      obligationsPrompt,
+      saveObligationsToTimetable,
     } = parsed.data;
+
+    if (obligationsPrompt) {
+      await updateStudentProfileFields(authResult.userId, {
+        obligationsNote: obligationsPrompt,
+      }).catch(() => {});
+    }
 
     if (preferredStartTime >= preferredEndTime) {
       return NextResponse.json(
@@ -187,15 +205,22 @@ export async function POST(request: Request) {
         userId: authResult.userId,
         systemPrompt: [
           "You are Inundation, a calm, burnout-aware school study planner.",
-          "Propose focused 30–60 minute REVISION blocks across specific weekdays ('MON'..'SUN') that NEVER overlap any existing FIXED, PROTECTED, or kept REVISION blocks (remember 'DAILY' applies to every weekday).",
-          "Keep blocks inside the student's preferred daily window whenever possible.",
+          "Carefully read the student's obligations & energy constraints and treat EVERY obligation (sports, work, clubs, chores, tutoring, appointments, family dinners, sleep/rest, no-study windows, light days) as a HARD constraint that must NEVER be violated.",
+          "Extract concrete timed obligations from the student's prompt into `obligations` (using category 'FIXED' for classes/appointments/work/clubs or 'PROTECTED' for meals/rest/family/sleep) so they are respected as blackout slots.",
+          "Then propose focused 30–60 minute REVISION blocks across specific weekdays ('MON'..'SUN') that NEVER overlap any existing FIXED, PROTECTED, kept REVISION blocks, OR any extracted obligation (remember 'DAILY' applies to every weekday).",
+          "Prioritize the student's weakest/recurring topics first and respect preferences like 'light Sunday' or 'no studying after 21:00'. Keep blocks inside the preferred daily window whenever possible.",
           "Return ONLY valid JSON with:",
           "- `summary`: 1-sentence encouraging rationale",
+          "- `respectedNote`: brief confirmation of how the student's stated obligations & energy limits were respected",
+          "- `obligations`: array of parsed timed obligations from the student's prompt (empty array if none have explicit times), each with `title`, `detail`, `category` ('FIXED'|'PROTECTED'), `dayOfWeek` ('DAILY'|'MON'..'SUN'), `startTime` ('HH:MM' 24h), `endTime` ('HH:MM' 24h)",
           "- `blocks`: array of revision items, each with `title` (concise), `detail` (specific drill or topic), `dayOfWeek` ('MON'|'TUE'|'WED'|'THU'|'FRI'|'SAT'|'SUN'), `startTime` ('HH:MM' 24h), `endTime` ('HH:MM' 24h), and `priority` ('P1'|'P2'|'P3').",
         ].join("\n"),
         userText: [
           `Target revision sessions this week: ${sessionsPerWeek}`,
           `Preferred study window: ${preferredStartTime} to ${preferredEndTime}`,
+          obligationsPrompt
+            ? `Student obligations, routine & energy constraints (HARD BLACKOUT RULES):\n${obligationsPrompt}`
+            : "No additional obligations provided beyond the existing timetable below.",
           `Existing locked blocks (DO NOT overlap):\n${lockedSummary}`,
           profileMemory ? `Student Profile & Memory:\n${profileMemory}` : "",
           `Student weak topics & improvement plan items:\n- ${weakSummary}`,
@@ -204,6 +229,60 @@ export async function POST(request: Request) {
           .join("\n\n"),
         schema: MistralSchedulePlanOutputSchema,
       });
+
+      // Deterministically validate newly parsed obligations against existing locked blocks.
+      const newObligationBlocks: Array<{
+        userId: string;
+        title: string;
+        detail: string;
+        category: "FIXED" | "PROTECTED";
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+        priority: string;
+      }> = [];
+
+      for (const ob of aiPlan.obligations ?? []) {
+        if (ob.startTime >= ob.endTime) continue;
+        const obDay = ob.dayOfWeek ?? "DAILY";
+        const clashesExisting = lockedBlocks.some(
+          (locked) =>
+            daysConflict(locked.dayOfWeek, obDay) &&
+            blocksOverlap(locked.startTime, locked.endTime, ob.startTime, ob.endTime)
+        );
+        if (clashesExisting) continue;
+
+        const clashesParsed = newObligationBlocks.some(
+          (other) =>
+            daysConflict(other.dayOfWeek, obDay) &&
+            blocksOverlap(other.startTime, other.endTime, ob.startTime, ob.endTime)
+        );
+        if (clashesParsed) continue;
+
+        newObligationBlocks.push({
+          userId: authResult.userId,
+          title: ob.title,
+          detail: ob.detail || "Added from planner obligations prompt",
+          category: ob.category ?? "PROTECTED",
+          dayOfWeek: obDay,
+          startTime: ob.startTime,
+          endTime: ob.endTime,
+          priority: "P2",
+        });
+      }
+
+      const allBlackouts = [
+        ...lockedBlocks.map((b) => ({
+          dayOfWeek: b.dayOfWeek,
+          startTime: b.startTime,
+          endTime: b.endTime,
+        })),
+        ...newObligationBlocks.map((b) => ({
+          dayOfWeek: b.dayOfWeek,
+          startTime: b.startTime,
+          endTime: b.endTime,
+        })),
+      ];
 
       // Deterministic server-side overlap filter to guarantee conflict-free schedule.
       const accepted: Array<{
@@ -220,7 +299,7 @@ export async function POST(request: Request) {
       for (const candidate of aiPlan.blocks) {
         if (candidate.startTime >= candidate.endTime) continue;
 
-        const clashesWithLocked = lockedBlocks.some(
+        const clashesWithLocked = allBlackouts.some(
           (locked) =>
             daysConflict(locked.dayOfWeek, candidate.dayOfWeek) &&
             blocksOverlap(locked.startTime, locked.endTime, candidate.startTime, candidate.endTime)
@@ -250,11 +329,15 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Could not place non-overlapping revision blocks around your existing schedule. Try widening your preferred study window.",
+              "Could not place non-overlapping revision blocks around your existing schedule and obligations. Try widening your preferred study window.",
           },
           { status: 422 }
         );
       }
+
+      const toPersist = saveObligationsToTimetable
+        ? [...newObligationBlocks, ...accepted]
+        : accepted;
 
       await prisma.$transaction(async (tx) => {
         if (replaceExistingRevision) {
@@ -262,7 +345,7 @@ export async function POST(request: Request) {
             where: { userId: authResult.userId, category: "REVISION" },
           });
         }
-        await tx.scheduleItem.createMany({ data: accepted });
+        await tx.scheduleItem.createMany({ data: toPersist });
       });
 
       const blocks = await listUserBlocks(authResult.userId);
@@ -270,7 +353,10 @@ export async function POST(request: Request) {
         blocks,
         isSample: false,
         generatedCount: accepted.length,
+        savedObligationsCount: saveObligationsToTimetable ? newObligationBlocks.length : 0,
         skippedCount: aiPlan.blocks.length - accepted.length,
+        respectedNote: aiPlan.respectedNote || "",
+        obligationsNote: obligationsPrompt,
         summary:
           aiPlan.summary ||
           `Scheduled ${accepted.length} conflict-free revision block(s) around your fixed and protected time.`,

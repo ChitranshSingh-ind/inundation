@@ -13,7 +13,7 @@ export async function GET() {
   const rateLimited = checkRateLimit(authResult.userId, "/api/account/export", 6, 10 * 60_000);
   if (rateLimited) return rateLimited;
 
-  const [user, studentProfile, scans, tests, grades, schedule, tickets] = await Promise.all([
+  const [user, studentProfile, scans, tests, grades, predictions, schedule, tickets] = await Promise.all([
     prisma.user.findUnique({
       where: { id: authResult.userId },
       select: {
@@ -57,6 +57,19 @@ export async function GET() {
         total: true,
         feedback: true,
         improvementPlan: true,
+        createdAt: true,
+      },
+    }),
+    prisma.testPrediction.findMany({
+      where: { userId: authResult.userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        subject: true,
+        examTitle: true,
+        confidence: true,
+        readinessScore: true,
+        payload: true,
         createdAt: true,
       },
     }),
@@ -118,6 +131,7 @@ export async function GET() {
     scanAnalyses: scans,
     practiceTests: sanitizedTests,
     gradedAttempts: grades,
+    testPredictions: predictions,
     scheduleItems: schedule,
     bugTickets: tickets,
   };
