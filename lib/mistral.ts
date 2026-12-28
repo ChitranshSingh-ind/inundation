@@ -6,7 +6,7 @@ import type { ValidatedImage } from "./upload-validation";
 
 const OVERALL_DEADLINE_MS = 46_000;
 const GEMINI_ATTEMPT_TIMEOUT_MS = 11_000;
-const OPENROUTER_ATTEMPT_TIMEOUT_MS = 10_000;
+const OPENROUTER_ATTEMPT_TIMEOUT_MS = 14_000;
 const MISTRAL_TIMEOUT_MS = 10_000;
 
 const GEMINI_404_COOLDOWN_MS = 30 * 60 * 1000;
@@ -41,7 +41,11 @@ function wrapUntrustedContent(text: string): string {
 const GEMINI_RETRY_DELAYS_MS = [700, 1_500]; // 3 fast attempts within proxy timeout budget
 const GEMINI_DEFAULT_PRIMARY = "gemini-3.5-flash-lite";
 const GEMINI_DEFAULT_FALLBACK = "gemini-3.5-flash-lite";
-const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
+const OPENROUTER_DEFAULT_MODEL = "google/gemma-4-26b-a4b-it:free";
+const OPENROUTER_FALLBACK_MODELS = [
+  "google/gemma-4-31b-it:free",
+  "openrouter/free",
+];
 
 // pixtral-12b-2409 was retired Dec 31, 2025; Ministral 3 14B is Mistral's recommended vision model.
 export const MISTRAL_VISION_MODEL =
@@ -357,6 +361,11 @@ async function callOpenRouterOnce<T>(params: {
     })),
   ];
 
+  const models = [
+    params.model,
+    ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== params.model),
+  ].slice(0, 3);
+
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -368,6 +377,7 @@ async function callOpenRouterOnce<T>(params: {
     signal: AbortSignal.timeout(params.timeoutMs),
     body: JSON.stringify({
       model: params.model,
+      models,
       temperature: params.temperature,
       response_format: { type: "json_object" },
       messages: [
