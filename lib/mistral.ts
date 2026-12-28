@@ -4,12 +4,12 @@ import { z } from "zod";
 import { prisma } from "./prisma";
 import type { ValidatedImage } from "./upload-validation";
 
-const OVERALL_DEADLINE_MS = 75_000;
-const GEMINI_ATTEMPT_TIMEOUT_MS = 20_000;
-const OPENROUTER_ATTEMPT_TIMEOUT_MS = 25_000;
-const MISTRAL_TIMEOUT_MS = 30_000;
+const OVERALL_DEADLINE_MS = 46_000;
+const GEMINI_ATTEMPT_TIMEOUT_MS = 12_000;
+const OPENROUTER_ATTEMPT_TIMEOUT_MS = 14_000;
+const MISTRAL_TIMEOUT_MS = 14_000;
 
-const GEMINI_RETRY_DELAYS_MS = [1_500, 3_000, 5_000]; // 4 total attempts: immediate + 3 periodic retries
+const GEMINI_RETRY_DELAYS_MS = [800]; // 2 fast attempts (primary + fallback) to stay well under 60s proxy timeouts
 const GEMINI_DEFAULT_PRIMARY = "gemini-3.5-flash-lite";
 const GEMINI_DEFAULT_FALLBACK = "gemini-2.5-flash-lite";
 const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
@@ -399,12 +399,12 @@ export async function callMistralStructured<T>({
 
   let lastError: unknown = new Error("AI_ERROR");
 
-  // 1. Google Gemini — up to 4 periodic attempts with backoff before falling over
+  // 1. Google Gemini — 2 fast attempts (primary then fallback) before failing over
   if (geminiKey) {
     const primaryModel = process.env.GEMINI_MODEL?.trim() || GEMINI_DEFAULT_PRIMARY;
     const fallbackModel =
       process.env.GEMINI_FALLBACK_MODEL?.trim() || GEMINI_DEFAULT_FALLBACK;
-    const attemptModels = [primaryModel, primaryModel, fallbackModel, primaryModel];
+    const attemptModels = [primaryModel, fallbackModel];
 
     for (let i = 0; i < attemptModels.length; i += 1) {
       const remaining = deadline - Date.now();
@@ -467,10 +467,10 @@ export async function callMistralStructured<T>({
     }
   }
 
-  // 2. OpenRouter fallback (`openrouter/free` auto-router) — 2 attempts max
+  // 2. OpenRouter fallback (`openrouter/free` auto-router) — 1 fast attempt within proxy budget
   if (openRouterKey) {
     const orModel = process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_DEFAULT_MODEL;
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < 1; i += 1) {
       const remaining = deadline - Date.now();
       if (remaining < 4_000) break;
 

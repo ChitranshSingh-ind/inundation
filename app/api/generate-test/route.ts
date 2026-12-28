@@ -160,8 +160,9 @@ export async function POST(request: Request) {
         "- `topicTag`: short uppercase topic label",
         "- `prompt`: clear exam question",
         "- `options`: array of 4 choices (e.g., 'A. ...', 'B. ...', 'C. ...', 'D. ...') REQUIRED for every MCQ",
-        "- `expectedAnswer`: accurate canonical answer (kept server-side for grading)",
+        "- `expectedAnswer`: accurate canonical answer (double-check every sign and arithmetic step; for factored quadratics, expand back to verify it matches the prompt)",
         "- `rubric`: concise marking rubric describing how to award partial/full marks",
+        "Write math cleanly using plain/Unicode notation (e.g., x² + x - 6 = 0, √3, ±, Δ = b² - 4ac). Never wrap formulas in $...$ or $$...$$ LaTeX delimiters.",
       ].join("\n"),
       userText: [
         `Subject: ${parsed.data.subject}`,

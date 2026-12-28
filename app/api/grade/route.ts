@@ -196,6 +196,8 @@ export async function POST(request: Request) {
       systemPrompt: [
         "You are Inundation, a supportive, fair school teacher grading a student's answers against the paper rubric.",
         "Evaluate every question using the provided `expectedAnswer` and `rubric` when available.",
+        "Double-check all algebra and arithmetic carefully (for example, expand factored quadratics back to standard form before deciding whether an answer is right or wrong).",
+        "Write math cleanly in plain/Unicode notation (e.g., x² + x - 6 = 0, √3, ±, Δ = b² - 4ac). Never wrap formulas in $...$ or $$...$$ LaTeX delimiters.",
         "Return ONLY valid JSON matching:",
         "- `paperTitle`: string",
         "- `earnedScore`: total marks earned (sum of breakdown.earned)",
@@ -222,24 +224,64 @@ export async function POST(request: Request) {
       schema: GradeReportSchema,
     });
 
-    // Normalize scores deterministically from breakdown.
+    // Normalize scores deterministically from breakdown and verify MCQs directly against the stored answer key.
+    const extractMcqChoice = (value?: string | null): string | null => {
+      if (!value) return null;
+      const trimmed = value.trim();
+      const match =
+        trimmed.match(/^([A-Da-d])$/) ??
+        trimmed.match(/^option\s+([A-Da-d])(?:[.):\s]|$)/i) ??
+        trimmed.match(/^([A-D])(?:[.):\s]|$)/);
+      return match ? match[1].toUpperCase() : null;
+    };
+
     const normalizedBreakdown: GradedQuestionResult[] = rawReport.breakdown.map(
       (row, idx) => {
         const matchedQ = questions.find((q) => q.number === row.number) ?? questions[idx];
         const maxMarks = matchedQ?.marks ?? row.maxMarks;
-        const clampedEarned = Math.max(0, Math.min(maxMarks, Math.round(row.earned * 10) / 10));
+        const resolvedStudentAnswer =
+          (matchedQ && typedAnswers[matchedQ.number]?.trim()) ||
+          row.studentAnswer ||
+          (validatedImages.length > 0 ? "From uploaded sheet" : "No answer provided");
+        const resolvedCorrectAnswer = matchedQ?.expectedAnswer || row.correctAnswer || "";
+
+        let clampedEarned = Math.max(
+          0,
+          Math.min(maxMarks, Math.round(row.earned * 10) / 10)
+        );
+        let errorType = row.errorType;
+        let feedback = row.feedback;
+
+        // Deterministic grading for MCQs with typed answers prevents AI arithmetic hallucinations.
+        if (matchedQ?.type === "MCQ" && matchedQ.expectedAnswer) {
+          const expectedLetter = extractMcqChoice(matchedQ.expectedAnswer);
+          const studentLetter = extractMcqChoice(resolvedStudentAnswer);
+          if (expectedLetter && studentLetter) {
+            if (studentLetter === expectedLetter) {
+              if (clampedEarned !== maxMarks || errorType !== "CORRECT") {
+                feedback = `Exact match with the answer key (${matchedQ.expectedAnswer}).`;
+              }
+              clampedEarned = maxMarks;
+              errorType = "CORRECT";
+            } else {
+              if (clampedEarned !== 0 || errorType === "CORRECT") {
+                feedback = `You selected ${studentLetter}, while the answer key is ${matchedQ.expectedAnswer}.`;
+              }
+              clampedEarned = 0;
+              errorType = "CONCEPT GAP";
+            }
+          }
+        }
+
         return {
           number: row.number,
           prompt: row.prompt || matchedQ?.prompt,
-          studentAnswer:
-            row.studentAnswer ||
-            (matchedQ ? typedAnswers[matchedQ.number] : undefined) ||
-            (validatedImages.length > 0 ? "From uploaded sheet" : "No answer provided"),
-          correctAnswer: row.correctAnswer || matchedQ?.expectedAnswer || "",
+          studentAnswer: resolvedStudentAnswer,
+          correctAnswer: resolvedCorrectAnswer,
           earned: clampedEarned,
           maxMarks,
-          errorType: row.errorType,
-          feedback: row.feedback,
+          errorType,
+          feedback,
         };
       }
     );

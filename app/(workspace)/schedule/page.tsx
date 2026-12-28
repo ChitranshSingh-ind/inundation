@@ -371,7 +371,7 @@ export default function SchedulePage() {
               <select
                 value={sessionsPerWeek}
                 onChange={(e) => setSessionsPerWeek(Number(e.target.value))}
-                className="mt-1 block rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"
+                className="mt-1 block min-w-[96px] whitespace-nowrap rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"
               >
                 {[3, 4, 5, 6, 8, 10].map((n) => (
                   <option key={n} value={n}>

@@ -8,6 +8,7 @@ import {
   EditorialLoading,
   PageHeader,
 } from "@/components/EditorialUI";
+import { formatMathText } from "@/lib/format-math";
 import { compressImageForUpload, readApiError } from "@/lib/client-image";
 import {
   DEFAULT_GRADE_REPORT,
@@ -455,7 +456,9 @@ function GradeWorkspace() {
                   </div>
 
                   {row.prompt && (
-                    <p className="text-xs font-medium text-ink-muted">{row.prompt}</p>
+                    <p className="text-xs font-medium text-ink-muted">
+                      {formatMathText(row.prompt)}
+                    </p>
                   )}
 
                   {(row.studentAnswer || row.correctAnswer) && (
@@ -465,7 +468,7 @@ function GradeWorkspace() {
                           YOUR ANSWER
                         </p>
                         <p className="mt-1 text-xs text-ink">
-                          {row.studentAnswer || "No answer provided"}
+                          {formatMathText(row.studentAnswer) || "No answer provided"}
                         </p>
                       </div>
                       <div className="rounded-[2px] border border-forest/30 bg-paper p-2.5">
@@ -473,14 +476,14 @@ function GradeWorkspace() {
                           EXPECTED / CORRECT
                         </p>
                         <p className="mt-1 text-xs text-ink">
-                          {row.correctAnswer || "See teacher feedback"}
+                          {formatMathText(row.correctAnswer) || "See teacher feedback"}
                         </p>
                       </div>
                     </div>
                   )}
 
                   <p className="text-sm leading-relaxed text-ink">
-                    {row.feedback}
+                    {formatMathText(row.feedback)}
                   </p>
                 </div>
               ))}
@@ -509,7 +512,7 @@ function GradeWorkspace() {
                         onClick={() => toggleChecklist(idx)}
                         className="flex w-full items-start gap-3 text-left cursor-pointer"
                       >
-                        <span className="mt-0.5 font-mono text-xs text-ink-muted">
+                        <span className="mt-0.5 w-7 shrink-0 whitespace-nowrap font-mono text-xs text-ink-muted">
                           {done ? "[×]" : "[ ]"}
                         </span>
                         <span
@@ -519,7 +522,7 @@ function GradeWorkspace() {
                               : "text-ink"
                           }`}
                         >
-                          {step}
+                          {formatMathText(step)}
                         </span>
                       </button>
                     </li>

@@ -8,6 +8,7 @@ import {
   EditorialLoading,
   PageHeader,
 } from "@/components/EditorialUI";
+import { formatMathText } from "@/lib/format-math";
 import {
   DEFAULT_PRACTICE_PAPER,
   DifficultyLevel,
@@ -34,6 +35,17 @@ const DIFFICULTY_OPTIONS: Array<{ value: DifficultyLevel; label: string }> = [
 ];
 
 const COUNT_OPTIONS = [4, 6, 8, 10];
+
+function deriveScanSubject(scan: ScanHistoryItem): string {
+  const counts = new Map<string, number>();
+  for (const t of scan.topics) {
+    const s = t.subject?.trim();
+    if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (ranked.length > 0) return ranked[0][0];
+  return scan.subject.trim() || "Mathematics";
+}
 
 function TestsWorkspace() {
   const router = useRouter();
@@ -87,7 +99,7 @@ function TestsWorkspace() {
             const matched = scanData.history.find((s) => s.id === urlScanId);
             if (matched) {
               setSelectedScanId(matched.id);
-              setSubject(matched.subject);
+              setSubject(deriveScanSubject(matched));
             } else {
               setSelectedScanId("");
             }
@@ -129,7 +141,7 @@ function TestsWorkspace() {
     setSelectedScanId(scanId);
     const matched = scans.find((s) => s.id === scanId);
     if (matched) {
-      setSubject(matched.subject);
+      setSubject(deriveScanSubject(matched));
     }
   };
 
@@ -431,7 +443,7 @@ function TestsWorkspace() {
                 </div>
 
                 <p className="mt-3 pl-0 text-base leading-relaxed text-ink sm:pl-7">
-                  {q.prompt}
+                  {formatMathText(q.prompt)}
                 </p>
 
                 {q.type === "MCQ" && q.options ? (
@@ -455,7 +467,7 @@ function TestsWorkspace() {
                               onChange={() => handleAnswerChange(q.number, opt)}
                               className="accent-accent-btn print:hidden"
                             />
-                            <span>{opt}</span>
+                            <span>{formatMathText(opt)}</span>
                           </label>
                         </li>
                       );
