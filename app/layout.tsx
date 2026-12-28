@@ -30,7 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
   process.env.AUTH_URL?.trim() ||
-  "https://inundation.app";
+  "https://inundation.deployxa.online";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
