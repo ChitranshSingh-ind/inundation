@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { checkDailyQuota } from "@/lib/daily-quota";
+import {
+  formatMemoryForPrompt,
+  getOrCreateStudentProfile,
+  recordScanInMemory,
+} from "@/lib/student-memory";
 import { requireApiSession } from "@/lib/api-auth";
 import {
   callMistralStructured,
@@ -98,6 +104,13 @@ export async function POST(request: Request) {
   const rateLimited = checkRateLimit(authResult.userId, "/api/analyze", 10, 60_000);
   if (rateLimited) return rateLimited;
 
+  const quotaBlocked = await checkDailyQuota(authResult.userId);
+  if (quotaBlocked) return quotaBlocked;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
+
   const contentType = request.headers.get("content-type") ?? "";
   let images: ValidatedImage[] = [];
   let requestedSubject = "";
@@ -180,12 +193,17 @@ export async function POST(request: Request) {
         "- `summary`: 1-2 sentence overview of what was scanned and overall mastery level",
         "- `difficultyBreakdown`: `{ easy: number, medium: number, hard: number }` percentages summing to ~100",
         "- `recommendedFocus`: array of 2-4 concise study focus recommendations",
+        "- `testMakerHabits`: array of 1-4 concise observations about the teacher/test-maker's style (e.g., 'loves sign-trap factoring MCQs', 'combines word problems with formula derivations', 'tests boundary/edge cases like D < 0')",
+        "- `markPatterns`: array of 1-3 short mark-allocation observations if visible (e.g., 'MCQs 2-3m, derivations 4-6m')",
         "- `topics`: array of 1 to 6 items, each with: `id`, `index` ('01', '02', ...), `subject`, `topic`, `priority` ('HIGH' | 'MED' | 'LOW'), `importance` (integer 1-100), `difficulty` ('easy' | 'medium' | 'hard'), `keyPoints` (array of 2-4 concise bullet concepts), `spottedMistakes`, and `whyReviseFirst`.",
       ].join("\n"),
       userText: [
         requestedSubject ? `Student-provided subject/title: ${requestedSubject}` : "Detect subject automatically from images.",
-        `Analyze ${images.length} uploaded school paper/syllabus image(s) and extract structured revision priorities.`,
-      ].join("\n"),
+        profileMemory ? `Existing student profile & memory:\n${profileMemory}` : "",
+        `Analyze ${images.length} uploaded school paper/syllabus image(s) and extract structured revision priorities plus test-maker style habits.`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       images,
       schema: MistralAnalyzeOutputSchema,
     });
@@ -246,6 +264,17 @@ export async function POST(request: Request) {
         topics: envelope as unknown as Prisma.InputJsonValue,
       },
       select: { id: true, subject: true, createdAt: true },
+    });
+
+    await recordScanInMemory({
+      userId: authResult.userId,
+      subject: resolvedSubject,
+      topics: normalizedTopics,
+      difficultyBreakdown,
+      testMakerHabits: result.testMakerHabits,
+      markPatterns: result.markPatterns,
+    }).catch((memErr) => {
+      console.error("[student-memory:scan]", memErr);
     });
 
     const scan: ScanHistoryItem = {

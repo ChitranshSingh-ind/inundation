@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { checkDailyQuota } from "@/lib/daily-quota";
+import {
+  formatMemoryForPrompt,
+  getOrCreateStudentProfile,
+  recordGradeInMemory,
+} from "@/lib/student-memory";
 import { requireApiSession } from "@/lib/api-auth";
 import {
   callMistralStructured,
@@ -75,6 +81,13 @@ export async function POST(request: Request) {
 
   const rateLimited = checkRateLimit(authResult.userId, "/api/grade", 10, 60_000);
   if (rateLimited) return rateLimited;
+
+  const quotaBlocked = await checkDailyQuota(authResult.userId);
+  if (quotaBlocked) return quotaBlocked;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
 
   const contentType = request.headers.get("content-type") ?? "";
   let testId = "";
@@ -156,13 +169,14 @@ export async function POST(request: Request) {
   let selectedPaper: {
     id: string;
     title: string;
+    subject: string;
     questions: unknown;
   } | null = null;
 
   if (testId) {
     selectedPaper = await prisma.practiceTest.findFirst({
       where: { id: testId, userId: authResult.userId },
-      select: { id: true, title: true, questions: true },
+      select: { id: true, title: true, subject: true, questions: true },
     });
     if (!selectedPaper) {
       return NextResponse.json(
@@ -174,7 +188,7 @@ export async function POST(request: Request) {
     selectedPaper = await prisma.practiceTest.findFirst({
       where: { userId: authResult.userId },
       orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, questions: true },
+      select: { id: true, title: true, subject: true, questions: true },
     });
   }
 
@@ -216,10 +230,13 @@ export async function POST(request: Request) {
       userText: [
         `Paper title: ${resolvedTitle}`,
         `Questions & server-side rubrics: ${JSON.stringify(questions)}`,
+        profileMemory ? `Student Profile & Recurring Mistake Memory:\n${profileMemory}` : "",
         hasTypedAnswers
           ? `Student typed answers (keyed by question number): ${JSON.stringify(typedAnswers)}`
           : "No typed answers provided; read the student's work from the uploaded handwritten image(s).",
-      ].join("\n\n"),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       images: validatedImages,
       schema: GradeReportSchema,
     });
@@ -303,6 +320,16 @@ export async function POST(request: Request) {
         improvementPlan: rawReport.improvementPlan as unknown as Prisma.InputJsonValue,
       },
       select: { id: true, createdAt: true },
+    });
+
+    await recordGradeInMemory({
+      userId: authResult.userId,
+      paperTitle: resolvedTitle,
+      subject: selectedPaper?.subject || resolvedTitle,
+      breakdown: normalizedBreakdown,
+      improvementPlan: rawReport.improvementPlan,
+    }).catch((memErr) => {
+      console.error("[student-memory:grade]", memErr);
     });
 
     const report: GradeReport = {

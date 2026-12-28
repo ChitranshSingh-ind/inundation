@@ -10,6 +10,7 @@ interface AdminUserRow {
   name: string | null;
   email: string;
   role: "USER" | "ADMIN";
+  quotaExempt: boolean;
   suspendedAt: string | null;
   lastSignInAt: string | null;
   hasPassword: boolean;
@@ -200,15 +201,22 @@ export function UsersManager() {
                       {authMethodLabel(user)}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span
-                        className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                          user.role === "ADMIN"
-                            ? "border-accent text-accent"
-                            : "border-rule text-ink-muted"
-                        }`}
-                      >
-                        {user.role}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                            user.role === "ADMIN"
+                              ? "border-accent text-accent"
+                              : "border-rule text-ink-muted"
+                          }`}
+                        >
+                          {user.role}
+                        </span>
+                        {(user.role === "ADMIN" || user.quotaExempt) && (
+                          <span className="rounded-[2px] border border-forest/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-forest">
+                            UNLIMITED
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <span

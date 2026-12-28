@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { requireApiSession } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getOrCreateStudentProfile } from "@/lib/student-memory";
 import { stripAnswerKeys, type StoredPracticeQuestion } from "@/lib/study-types";
 
 export async function GET() {
@@ -12,7 +13,7 @@ export async function GET() {
   const rateLimited = checkRateLimit(authResult.userId, "/api/account/export", 6, 10 * 60_000);
   if (rateLimited) return rateLimited;
 
-  const [user, scans, tests, grades, schedule, tickets] = await Promise.all([
+  const [user, studentProfile, scans, tests, grades, schedule, tickets] = await Promise.all([
     prisma.user.findUnique({
       where: { id: authResult.userId },
       select: {
@@ -26,6 +27,7 @@ export async function GET() {
         accounts: { select: { provider: true, createdAt: true } },
       },
     }),
+    getOrCreateStudentProfile(authResult.userId).catch(() => null),
     prisma.scanAnalysis.findMany({
       where: { userId: authResult.userId },
       orderBy: { createdAt: "desc" },
@@ -112,6 +114,7 @@ export async function GET() {
     exportedAt: new Date().toISOString(),
     app: "Inundation",
     account: user,
+    studentProfile,
     scanAnalyses: scans,
     practiceTests: sanitizedTests,
     gradedAttempts: grades,

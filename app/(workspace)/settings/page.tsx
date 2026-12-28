@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download } from "lucide-react";
 import { EditorialError, EditorialLoading, PageHeader } from "@/components/EditorialUI";
+import type { DailyQuotaStatus } from "@/lib/daily-quota";
+import type { StudentProfileDTO } from "@/lib/student-memory";
 
 interface AccountInfo {
   id: string;
   name: string;
   email: string;
   role: "USER" | "ADMIN";
+  quotaExempt?: boolean;
   hasPassword: boolean;
   providers: string[];
   emailVerified: string | null;
@@ -26,6 +29,12 @@ interface AccountInfo {
 export default function AccountSettingsPage() {
   const router = useRouter();
   const [account, setAccount] = useState<AccountInfo | null>(null);
+  const [studyProfile, setStudyProfile] = useState<StudentProfileDTO | null>(null);
+  const [quota, setQuota] = useState<DailyQuotaStatus | null>(null);
+  const [gradeLevel, setGradeLevel] = useState("");
+  const [curriculum, setCurriculum] = useState("");
+  const [targetExam, setTargetExam] = useState("");
+  const [studyGoal, setStudyGoal] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,12 +62,26 @@ export default function AccountSettingsPage() {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(body.error ?? "Could not load your account settings.");
         }
-        return (await res.json()) as { account: AccountInfo };
+        return (await res.json()) as {
+          account: AccountInfo;
+          studentProfile?: StudentProfileDTO | null;
+          quota?: DailyQuotaStatus | null;
+        };
       })
       .then((data) => {
         if (!active) return;
         setAccount(data.account);
         setName(data.account.name);
+        if (data.studentProfile) {
+          setStudyProfile(data.studentProfile);
+          setGradeLevel(data.studentProfile.gradeLevel);
+          setCurriculum(data.studentProfile.curriculum);
+          setTargetExam(data.studentProfile.targetExam);
+          setStudyGoal(data.studentProfile.studyGoal);
+        }
+        if (data.quota) {
+          setQuota(data.quota);
+        }
       })
       .catch((err) => {
         if (active) {
@@ -72,6 +95,61 @@ export default function AccountSettingsPage() {
       active = false;
     };
   }, []);
+
+  const handleSaveStudyProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setBusy("studyProfile");
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "saveStudyProfile",
+          gradeLevel: gradeLevel.trim(),
+          curriculum: curriculum.trim(),
+          targetExam: targetExam.trim(),
+          studyGoal: studyGoal.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        studentProfile?: StudentProfileDTO;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Could not save study profile.");
+      if (data.studentProfile) setStudyProfile(data.studentProfile);
+      setNotice("Study profile saved — future papers will tailor to your goals.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save study profile.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleResetMemory = async () => {
+    setError(null);
+    setNotice(null);
+    setBusy("resetMemory");
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resetMemory" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        studentProfile?: StudentProfileDTO;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Could not reset memory.");
+      if (data.studentProfile) setStudyProfile(data.studentProfile);
+      setNotice("Learned topic & test-maker memory cleared.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reset failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -340,6 +418,210 @@ export default function AccountSettingsPage() {
                       : "SET PASSWORD"}
                 </button>
               </form>
+            </section>
+          </div>
+
+          {quota && (
+            <section className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                    DAILY STUDY ALLOWANCE
+                  </p>
+                  <p className="mt-1 font-serif text-2xl text-ink">
+                    {quota.exempt
+                      ? "Unlimited access"
+                      : `${quota.used} / ${quota.limit} actions used today`}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-[2px] border px-2.5 py-1 font-mono text-[11px] font-semibold uppercase ${
+                    quota.exempt
+                      ? "border-forest/50 text-forest"
+                      : (quota.remaining ?? 0) === 0
+                        ? "border-accent text-accent"
+                        : "border-rule text-ink-muted"
+                  }`}
+                >
+                  {quota.exempt
+                    ? "UNLIMITED"
+                    : `${quota.remaining ?? 0} LEFT TODAY`}
+                </span>
+              </div>
+              {!quota.exempt && (
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-[2px] bg-rule">
+                  <div
+                    className="h-full bg-accent-btn transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.round((quota.used / Math.max(1, quota.limit)) * 100))}%`,
+                    }}
+                  />
+                </div>
+              )}
+              <p className="mt-2 font-mono text-[11px] text-ink-muted">
+                {quota.exempt
+                  ? "Your account has no daily cap on scans, practice tests, grading, or scheduling."
+                  : "Applies across Scan, Test, Grade, and Smart Planner. Resets daily at midnight UTC."}
+              </p>
+            </section>
+          )}
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className="space-y-5 rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
+              <div className="border-b border-rule pb-4">
+                <h2 className="font-serif text-2xl text-ink">Study Profile</h2>
+                <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                  Used to tailor future practice papers and revision plans
+                </p>
+              </div>
+
+              <form onSubmit={handleSaveStudyProfile} className="space-y-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      GRADE / YEAR
+                    </span>
+                    <input
+                      type="text"
+                      value={gradeLevel}
+                      maxLength={60}
+                      onChange={(e) => setGradeLevel(e.target.value)}
+                      placeholder="e.g., Grade 10"
+                      className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      CURRICULUM / BOARD
+                    </span>
+                    <input
+                      type="text"
+                      value={curriculum}
+                      maxLength={60}
+                      onChange={(e) => setCurriculum(e.target.value)}
+                      placeholder="e.g., CBSE, IB, AP"
+                      className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="block">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    TARGET EXAM
+                  </span>
+                  <input
+                    type="text"
+                    value={targetExam}
+                    maxLength={120}
+                    onChange={(e) => setTargetExam(e.target.value)}
+                    placeholder="e.g., Spring Finals, SAT Math"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    STUDY NOTES / GOALS
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={studyGoal}
+                    maxLength={500}
+                    onChange={(e) => setStudyGoal(e.target.value)}
+                    placeholder="e.g., Keep catching sign errors in algebra and practice timed word problems."
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={busy === "studyProfile"}
+                  className="rounded-[4px] bg-ink px-4 py-2 font-mono text-xs font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink disabled:opacity-50 cursor-pointer"
+                >
+                  {busy === "studyProfile" ? "SAVING..." : "SAVE STUDY PROFILE"}
+                </button>
+              </form>
+            </section>
+
+            <section className="space-y-4 rounded-sm border border-rule bg-surface p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+                <div>
+                  <h2 className="font-serif text-2xl text-ink">
+                    Learned Test-Maker Memory
+                  </h2>
+                  <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                    {studyProfile
+                      ? `${studyProfile.teacherStyle.papersAnalyzed} paper(s) analyzed · ${studyProfile.totalTestsTaken} test(s) graded`
+                      : "Updates automatically as you scan and grade"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy === "resetMemory"}
+                  onClick={handleResetMemory}
+                  className="rounded-[4px] border border-rule bg-paper px-3 py-1.5 font-mono text-[11px] text-ink-muted hover:border-accent hover:text-accent disabled:opacity-50 cursor-pointer"
+                >
+                  {busy === "resetMemory" ? "RESETTING..." : "RESET MEMORY"}
+                </button>
+              </div>
+
+              {!studyProfile ||
+              (studyProfile.weakTopics.length === 0 &&
+                studyProfile.teacherStyle.questionHabits.length === 0 &&
+                studyProfile.mistakePatterns.length === 0) ? (
+                <p className="py-6 font-mono text-xs text-ink-muted">
+                  NO MEMORY YET. UPLOAD PAST PAPERS IN SCAN AND COMPLETE GRADED
+                  TESTS SO FUTURE PAPERS LEARN YOUR GAPS AND TEACHER HABITS.
+                </p>
+              ) : (
+                <div className="space-y-4 text-xs">
+                  {studyProfile.teacherStyle.questionHabits.length > 0 && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                        TEST-MAKER HABITS &amp; TRAPS
+                      </p>
+                      <ul className="mt-1.5 space-y-1 text-ink">
+                        {studyProfile.teacherStyle.questionHabits.slice(0, 5).map((habit, i) => (
+                          <li key={i}>• {habit}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {studyProfile.weakTopics.length > 0 && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                        RECURRING WEAK TOPICS
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {studyProfile.weakTopics.slice(0, 6).map((item, i) => (
+                          <span
+                            key={i}
+                            className="rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[11px] text-ink"
+                          >
+                            {item.topic} ×{item.count}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {studyProfile.mistakePatterns.length > 0 && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                        MISTAKE PATTERNS
+                      </p>
+                      <ul className="mt-1.5 space-y-1 text-ink-muted">
+                        {studyProfile.mistakePatterns.slice(0, 4).map((m, i) => (
+                          <li key={i}>
+                            • {m.pattern} (×{m.count})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           </div>
 

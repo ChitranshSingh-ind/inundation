@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { checkDailyQuota } from "@/lib/daily-quota";
+import {
+  formatMemoryForPrompt,
+  getOrCreateStudentProfile,
+} from "@/lib/student-memory";
 import { requireApiSession } from "@/lib/api-auth";
 import {
   callMistralStructured,
@@ -82,6 +87,13 @@ export async function POST(request: Request) {
   );
   if (rateLimited) return rateLimited;
 
+  const quotaBlocked = await checkDailyQuota(authResult.userId);
+  if (quotaBlocked) return quotaBlocked;
+
+  const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+    .then(formatMemoryForPrompt)
+    .catch(() => "");
+
   let body: unknown;
   try {
     body = await request.json();
@@ -147,6 +159,7 @@ export async function POST(request: Request) {
       userId: authResult.userId,
       systemPrompt: [
         "You are Inundation, an expert school practice paper author.",
+        "When student memory and learned test-maker habits are provided, emulate the test-maker's style, question framing, mark patterns, and common traps while focusing heavily on the student's recurring weak topics.",
         "Return ONLY valid JSON with:",
         "- `title`: concise paper title",
         "- `subject`: subject string",
@@ -169,7 +182,10 @@ export async function POST(request: Request) {
         `Difficulty: ${normalizedDifficulty}`,
         `Question count: ${parsed.data.questionCount}`,
         weakTopicsSummary,
-      ].join("\n"),
+        profileMemory ? `\nLongitudinal Student Profile & Test-Maker Memory:\n${profileMemory}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
       schema: MistralPracticePaperOutputSchema,
     });
 

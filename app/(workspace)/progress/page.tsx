@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EditorialError, EditorialLoading, PageHeader } from "@/components/EditorialUI";
+import type { DailyQuotaStatus } from "@/lib/daily-quota";
+import type { StudentProfileDTO } from "@/lib/student-memory";
 
 interface ProgressData {
   summary: {
@@ -30,6 +32,8 @@ interface ProgressData {
     percent: number;
     createdAt: string;
   }>;
+  quota?: DailyQuotaStatus | null;
+  studentProfile?: StudentProfileDTO | null;
   recentRecords: {
     scans: Array<{ id: string; title: string; createdAt: string }>;
     tests: Array<{ id: string; title: string; createdAt: string }>;
@@ -230,6 +234,109 @@ export default function ProgressPage() {
               )}
             </section>
           </div>
+
+          {(data.quota || data.studentProfile) && (
+            <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {data.studentProfile && (
+                <div className="rounded-sm border border-rule bg-surface p-6 lg:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                        LONGITUDINAL LEARNING MEMORY
+                      </p>
+                      <h2 className="mt-1 font-serif text-2xl text-ink">
+                        Test-Maker Profile
+                      </h2>
+                    </div>
+                    <Link
+                      href="/settings"
+                      className="font-mono text-[11px] uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
+                    >
+                      EDIT PROFILE →
+                    </Link>
+                  </div>
+
+                  {data.studentProfile.teacherStyle.papersAnalyzed === 0 &&
+                  data.studentProfile.weakTopics.length === 0 ? (
+                    <p className="py-6 font-mono text-xs text-ink-muted">
+                      Keep uploading past tests and grading papers — Inundation learns
+                      your teacher&apos;s habits, recurring traps, and your weak areas
+                      over time.
+                    </p>
+                  ) : (
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                          LEARNED HABITS ({data.studentProfile.teacherStyle.papersAnalyzed} PAPER
+                          {data.studentProfile.teacherStyle.papersAnalyzed === 1 ? "" : "S"})
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-xs text-ink">
+                          {data.studentProfile.teacherStyle.questionHabits.length > 0 ? (
+                            data.studentProfile.teacherStyle.questionHabits
+                              .slice(0, 4)
+                              .map((h, i) => <li key={i}>• {h}</li>)
+                          ) : (
+                            <li className="text-ink-muted">
+                              Scan another past test to surface habit notes.
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                          FAVORITE TESTED TOPICS
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {data.studentProfile.teacherStyle.recurringTopics.length > 0 ? (
+                            data.studentProfile.teacherStyle.recurringTopics
+                              .slice(0, 6)
+                              .map((topic, i) => (
+                                <span
+                                  key={i}
+                                  className="rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[11px] text-ink"
+                                >
+                                  {topic}
+                                </span>
+                              ))
+                          ) : (
+                            <span className="font-mono text-[11px] text-ink-muted">—</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {data.quota && (
+                <div className="rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+                    DAILY ALLOWANCE
+                  </p>
+                  <p className="mt-2 font-serif text-3xl text-ink">
+                    {data.quota.exempt
+                      ? "Unlimited"
+                      : `${data.quota.remaining ?? 0} left`}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                    {data.quota.exempt
+                      ? "Exempt from daily cap"
+                      : `${data.quota.used} / ${data.quota.limit} used today (resets UTC)`}
+                  </p>
+                  {!data.quota.exempt && (
+                    <div className="mt-4 h-2 w-full overflow-hidden rounded-[2px] bg-rule">
+                      <div
+                        className="h-full bg-accent-btn"
+                        style={{
+                          width: `${Math.min(100, Math.round((data.quota.used / Math.max(1, data.quota.limit)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">

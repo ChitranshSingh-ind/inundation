@@ -27,6 +27,8 @@ export const MistralAnalyzeOutputSchema = z.object({
   summary: z.string().trim().min(1).max(600).optional(),
   difficultyBreakdown: ScanDifficultyBreakdownSchema.optional(),
   recommendedFocus: z.array(z.string().trim().min(1).max(280)).max(6).optional(),
+  testMakerHabits: z.array(z.string().trim().min(1).max(180)).max(6).optional(),
+  markPatterns: z.array(z.string().trim().min(1).max(140)).max(5).optional(),
   topics: z.array(ScannedTopicSchema).min(1).max(10),
 });
 

@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { checkDailyQuota } from "@/lib/daily-quota";
+import {
+  formatMemoryForPrompt,
+  getOrCreateStudentProfile,
+} from "@/lib/student-memory";
 import { requireApiSession } from "@/lib/api-auth";
 import {
   callMistralStructured,
@@ -88,6 +93,13 @@ export async function POST(request: Request) {
   if (body && typeof body === "object" && "action" in body && body.action === "autoGenerate") {
     const rateLimited = checkRateLimit(authResult.userId, "/api/schedule/ai", 8, 60_000);
     if (rateLimited) return rateLimited;
+
+    const quotaBlocked = await checkDailyQuota(authResult.userId);
+    if (quotaBlocked) return quotaBlocked;
+
+    const profileMemory = await getOrCreateStudentProfile(authResult.userId)
+      .then(formatMemoryForPrompt)
+      .catch(() => "");
 
     const parsed = ScheduleAutoGenerateRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -185,8 +197,11 @@ export async function POST(request: Request) {
           `Target revision sessions this week: ${sessionsPerWeek}`,
           `Preferred study window: ${preferredStartTime} to ${preferredEndTime}`,
           `Existing locked blocks (DO NOT overlap):\n${lockedSummary}`,
+          profileMemory ? `Student Profile & Memory:\n${profileMemory}` : "",
           `Student weak topics & improvement plan items:\n- ${weakSummary}`,
-        ].join("\n\n"),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         schema: MistralSchedulePlanOutputSchema,
       });
 

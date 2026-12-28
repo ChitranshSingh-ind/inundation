@@ -63,6 +63,7 @@ export async function GET(_request: Request, context: RouteContext) {
         email: true,
         emailVerified: true,
         role: true,
+        quotaExempt: true,
         lastSignInAt: true,
         suspendedAt: true,
         passwordHash: true,
@@ -132,6 +133,7 @@ export async function GET(_request: Request, context: RouteContext) {
         emailVerified: user.emailVerified?.toISOString() ?? null,
         lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
         role: user.role,
+        quotaExempt: user.quotaExempt,
         suspendedAt: user.suspendedAt?.toISOString() ?? null,
         hasPassword: Boolean(user.passwordHash),
         providers: user.accounts.map((a) => ({
@@ -238,6 +240,46 @@ export async function PATCH(request: Request, context: RouteContext) {
       });
 
       return NextResponse.json({ ok: true, hasPassword: true });
+    }
+
+    if (payload.action === "setQuotaExempt") {
+      const updated = await prisma.$transaction(async (tx) => {
+        const target = await tx.user.findUnique({
+          where: { id },
+          select: { id: true, email: true, quotaExempt: true },
+        });
+        if (!target) throw new AdminGuardError(404, "User not found.");
+
+        const row = await tx.user.update({
+          where: { id },
+          data: { quotaExempt: payload.quotaExempt },
+          select: { id: true, role: true, quotaExempt: true, suspendedAt: true },
+        });
+
+        await recordAdminAudit({
+          actor: authResult.admin,
+          action: "USER_QUOTA_EXEMPT_CHANGED",
+          targetType: "USER",
+          targetId: target.id,
+          metadata: {
+            targetEmail: target.email,
+            previousQuotaExempt: target.quotaExempt,
+            newQuotaExempt: payload.quotaExempt,
+          },
+          tx,
+        });
+
+        return row;
+      });
+
+      return NextResponse.json({
+        user: {
+          id: updated.id,
+          role: updated.role,
+          quotaExempt: updated.quotaExempt,
+          suspendedAt: updated.suspendedAt?.toISOString() ?? null,
+        },
+      });
     }
 
     if (payload.action === "revokeSessions") {

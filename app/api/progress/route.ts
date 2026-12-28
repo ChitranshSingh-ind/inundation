@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { getDailyQuotaStatus } from "@/lib/daily-quota";
 import { requireApiSession } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getOrCreateStudentProfile } from "@/lib/student-memory";
 
 interface RawTopic {
   subject?: string;
@@ -41,6 +43,8 @@ export async function GET() {
     grades,
     scheduleCount,
     openTicketCount,
+    quota,
+    studentProfile,
   ] = await Promise.all([
     prisma.scanAnalysis.count({ where: { userId: authResult.userId } }),
     prisma.practiceTest.count({ where: { userId: authResult.userId } }),
@@ -82,6 +86,8 @@ export async function GET() {
         }
         throw err;
       }),
+    getDailyQuotaStatus(authResult.userId).catch(() => null),
+    getOrCreateStudentProfile(authResult.userId).catch(() => null),
   ]);
 
   const rawAvg = avgScoreRows[0]?.avg_pct;
@@ -149,6 +155,8 @@ export async function GET() {
     subjects,
     weakTopics,
     scoreTrend,
+    quota,
+    studentProfile,
     recentRecords: {
       scans: scans.slice(0, 10).map((s) => ({
         id: s.id,

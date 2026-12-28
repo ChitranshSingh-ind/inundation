@@ -24,6 +24,10 @@ export const AdminUserPatchSchema = z.discriminatedUnion("action", [
     role: z.enum(["USER", "ADMIN"]),
   }),
   z.object({
+    action: z.literal("setQuotaExempt"),
+    quotaExempt: z.boolean(),
+  }),
+  z.object({
     action: z.literal("resetPassword"),
     newPassword: z.string().min(10).max(128),
   }),

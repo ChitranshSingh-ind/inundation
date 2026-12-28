@@ -12,6 +12,7 @@ export interface AdminUserDetail {
   emailVerified: string | null;
   lastSignInAt: string | null;
   role: "USER" | "ADMIN";
+  quotaExempt: boolean;
   suspendedAt: string | null;
   hasPassword: boolean;
   providers: Array<{ provider: string; linkedAt: string }>;
@@ -81,7 +82,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
-        user?: { role: "USER" | "ADMIN"; suspendedAt: string | null };
+        user?: { role: "USER" | "ADMIN"; quotaExempt?: boolean; suspendedAt: string | null };
         hasPassword?: boolean;
       };
       if (!res.ok) {
@@ -89,7 +90,15 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
       }
       setUser((prev) => ({
         ...prev,
-        ...(data.user ? { role: data.user.role, suspendedAt: data.user.suspendedAt } : {}),
+        ...(data.user
+          ? {
+              role: data.user.role,
+              suspendedAt: data.user.suspendedAt,
+              ...(typeof data.user.quotaExempt === "boolean"
+                ? { quotaExempt: data.user.quotaExempt }
+                : {}),
+            }
+          : {}),
         ...(typeof data.hasPassword === "boolean" ? { hasPassword: data.hasPassword } : {}),
       }));
       setNotice(okMsg);
@@ -396,6 +405,49 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="space-y-2 border-t border-dashed border-rule pt-4">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                Daily AI Quota
+              </p>
+              <span
+                className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                  user.role === "ADMIN" || user.quotaExempt
+                    ? "border-forest/50 text-forest"
+                    : "border-rule text-ink-muted"
+                }`}
+              >
+                {user.role === "ADMIN"
+                  ? "ADMIN · UNLIMITED"
+                  : user.quotaExempt
+                    ? "EXEMPT · UNLIMITED"
+                    : "DAILY CAP ACTIVE"}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={user.role === "ADMIN" || busy === "quota"}
+              onClick={() =>
+                patchUser(
+                  { action: "setQuotaExempt", quotaExempt: !user.quotaExempt },
+                  "quota",
+                  !user.quotaExempt
+                    ? "Unlimited daily AI quota enabled for this account."
+                    : "Standard daily AI quota restored for this account."
+                )
+              }
+              className="w-full rounded-[4px] border border-ink bg-paper px-3 py-2 font-mono text-xs font-medium text-ink hover:bg-ink hover:text-paper disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {busy === "quota"
+                ? "UPDATING..."
+                : user.role === "ADMIN"
+                  ? "ADMINS ARE ALWAYS UNLIMITED"
+                  : user.quotaExempt
+                    ? "RESTORE DAILY CAP"
+                    : "ENABLE UNLIMITED QUOTA"}
+            </button>
           </div>
 
           <div className="space-y-2 border-t border-dashed border-rule pt-4">

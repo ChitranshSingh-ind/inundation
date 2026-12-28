@@ -24,6 +24,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
       emailVerified: true,
       lastSignInAt: true,
       role: true,
+      quotaExempt: true,
       suspendedAt: true,
       passwordHash: true,
       createdAt: true,
@@ -99,6 +100,7 @@ export default async function AdminUserDetailPage({ params }: UserDetailPageProp
           emailVerified: user.emailVerified?.toISOString() ?? null,
           lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
           role: user.role,
+          quotaExempt: user.quotaExempt,
           suspendedAt: user.suspendedAt?.toISOString() ?? null,
           hasPassword: Boolean(user.passwordHash),
           providers: user.accounts.map((a) => ({

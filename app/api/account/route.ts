@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { getDailyQuotaStatus } from "@/lib/daily-quota";
 import { requireApiSession } from "@/lib/api-auth";
 import { hashPasswordAsync, verifyPasswordAsync } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  getOrCreateStudentProfile,
+  resetStudentMemory,
+  updateStudentProfileFields,
+} from "@/lib/student-memory";
 
 function clearSessionCookies(res: NextResponse) {
   for (const name of ["authjs.session-token", "__Secure-authjs.session-token"]) {
@@ -17,6 +23,16 @@ const AccountPatchSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("updateProfile"),
     name: z.string().trim().min(2, "Name must be at least 2 characters.").max(80),
+  }),
+  z.object({
+    action: z.literal("saveStudyProfile"),
+    gradeLevel: z.string().trim().max(60).optional().default(""),
+    curriculum: z.string().trim().max(60).optional().default(""),
+    targetExam: z.string().trim().max(120).optional().default(""),
+    studyGoal: z.string().trim().max(500).optional().default(""),
+  }),
+  z.object({
+    action: z.literal("resetMemory"),
   }),
   z.object({
     action: z.literal("changePassword"),
@@ -37,28 +53,33 @@ export async function GET() {
   const authResult = await requireApiSession();
   if (authResult.errorResponse) return authResult.errorResponse;
 
-  const user = await prisma.user.findUnique({
-    where: { id: authResult.userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      passwordHash: true,
-      emailVerified: true,
-      lastSignInAt: true,
-      createdAt: true,
-      accounts: { select: { provider: true } },
-      _count: {
-        select: {
-          scanAnalyses: true,
-          practiceTests: true,
-          gradedAttempts: true,
-          scheduleItems: true,
+  const [user, studentProfile, quota] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: authResult.userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        quotaExempt: true,
+        passwordHash: true,
+        emailVerified: true,
+        lastSignInAt: true,
+        createdAt: true,
+        accounts: { select: { provider: true } },
+        _count: {
+          select: {
+            scanAnalyses: true,
+            practiceTests: true,
+            gradedAttempts: true,
+            scheduleItems: true,
+          },
         },
       },
-    },
-  });
+    }),
+    getOrCreateStudentProfile(authResult.userId).catch(() => null),
+    getDailyQuotaStatus(authResult.userId).catch(() => null),
+  ]);
 
   if (!user) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
@@ -70,6 +91,7 @@ export async function GET() {
       name: user.name ?? "",
       email: user.email,
       role: user.role,
+      quotaExempt: user.quotaExempt,
       hasPassword: Boolean(user.passwordHash),
       providers: [...new Set(user.accounts.map((a) => a.provider))],
       emailVerified: user.emailVerified?.toISOString() ?? null,
@@ -82,6 +104,8 @@ export async function GET() {
         schedule: user._count.scheduleItems,
       },
     },
+    studentProfile,
+    quota,
   });
 }
 
@@ -116,6 +140,21 @@ export async function PATCH(request: Request) {
       select: { name: true },
     });
     return NextResponse.json({ ok: true, name: updated.name });
+  }
+
+  if (payload.action === "saveStudyProfile") {
+    const studentProfile = await updateStudentProfileFields(authResult.userId, {
+      gradeLevel: payload.gradeLevel,
+      curriculum: payload.curriculum,
+      targetExam: payload.targetExam,
+      studyGoal: payload.studyGoal,
+    });
+    return NextResponse.json({ ok: true, studentProfile });
+  }
+
+  if (payload.action === "resetMemory") {
+    const studentProfile = await resetStudentMemory(authResult.userId);
+    return NextResponse.json({ ok: true, studentProfile });
   }
 
   if (payload.action === "revokeSessions") {
