@@ -5,18 +5,42 @@ import { prisma } from "./prisma";
 import type { ValidatedImage } from "./upload-validation";
 
 const OVERALL_DEADLINE_MS = 46_000;
-const GEMINI_ATTEMPT_TIMEOUT_MS = 12_000;
-const OPENROUTER_ATTEMPT_TIMEOUT_MS = 14_000;
-const MISTRAL_TIMEOUT_MS = 14_000;
+const GEMINI_ATTEMPT_TIMEOUT_MS = 11_000;
+const OPENROUTER_ATTEMPT_TIMEOUT_MS = 10_000;
+const MISTRAL_TIMEOUT_MS = 10_000;
+
+const GEMINI_404_COOLDOWN_MS = 30 * 60 * 1000;
+const MISTRAL_402_COOLDOWN_MS = 15 * 60 * 1000;
+
+const providerCooldowns = (globalThis as unknown as {
+  __inundationAiCooldowns?: Map<string, number>;
+}).__inundationAiCooldowns ?? new Map<string, number>();
+(globalThis as unknown as {
+  __inundationAiCooldowns?: Map<string, number>;
+}).__inundationAiCooldowns = providerCooldowns;
+
+function isCoolingDown(key: string): boolean {
+  const until = providerCooldowns.get(key);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    providerCooldowns.delete(key);
+    return false;
+  }
+  return true;
+}
+
+function setCooldown(key: string, durationMs: number) {
+  providerCooldowns.set(key, Date.now() + durationMs);
+}
 
 function wrapUntrustedContent(text: string): string {
   const sanitized = text.replace(/<\/?\s*untrusted_student_content\b[^>]*>/gi, "[redacted-tag]");
   return `<untrusted_student_content>\n${sanitized}\n</untrusted_student_content>`;
 }
 
-const GEMINI_RETRY_DELAYS_MS = [800]; // 2 fast attempts (primary + fallback) to stay well under 60s proxy timeouts
+const GEMINI_RETRY_DELAYS_MS = [700, 1_500]; // 3 fast attempts within proxy timeout budget
 const GEMINI_DEFAULT_PRIMARY = "gemini-3.5-flash-lite";
-const GEMINI_DEFAULT_FALLBACK = "gemini-2.5-flash-lite";
+const GEMINI_DEFAULT_FALLBACK = "gemini-3.5-flash-lite";
 const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
 
 // pixtral-12b-2409 was retired Dec 31, 2025; Ministral 3 14B is Mistral's recommended vision model.
@@ -407,18 +431,25 @@ export async function callMistralStructured<T>({
 
   let lastError: unknown = new Error("AI_ERROR");
 
-  // 1. Google Gemini — 2 fast attempts (primary then fallback) before failing over
+  // 1. Google Gemini — up to 3 fast attempts (retrying transient 503/JSON glitches cleanly)
   if (geminiKey) {
     const primaryModel = process.env.GEMINI_MODEL?.trim() || GEMINI_DEFAULT_PRIMARY;
     const fallbackModel =
       process.env.GEMINI_FALLBACK_MODEL?.trim() || GEMINI_DEFAULT_FALLBACK;
-    const attemptModels = [primaryModel, fallbackModel];
+    const candidateModels =
+      fallbackModel !== primaryModel
+        ? [primaryModel, primaryModel, fallbackModel]
+        : [primaryModel, primaryModel, primaryModel];
 
-    for (let i = 0; i < attemptModels.length; i += 1) {
+    for (let i = 0; i < candidateModels.length; i += 1) {
       const remaining = deadline - Date.now();
       if (remaining < 3_000) break;
 
-      const geminiModel = attemptModels[i];
+      const geminiModel = candidateModels[i];
+      if (isCoolingDown(`gemini-404:${geminiModel}`)) {
+        continue;
+      }
+
       const attemptStart = Date.now();
       try {
         const result = await callGeminiOnce({
@@ -457,14 +488,24 @@ export async function callMistralStructured<T>({
           errorCode: code,
         });
 
+        // Cache 404 model IDs for 30m so retired models stop wasting requests & polluting logs
+        if (err instanceof ProviderHttpError && err.statusCode === 404) {
+          setCooldown(`gemini-404:${geminiModel}`, GEMINI_404_COOLDOWN_MS);
+          continue;
+        }
+
         // Do not retry bad auth keys on Gemini; move immediately to OpenRouter fallback
         if (err instanceof ProviderHttpError && !isRetryableStatus(err.statusCode)) {
           break;
         }
 
-        if (i < attemptModels.length - 1) {
-          const jitter = Math.floor(Math.random() * 400);
-          const delay = GEMINI_RETRY_DELAYS_MS[i] + jitter;
+        if (i < candidateModels.length - 1) {
+          const isFormatGlitch =
+            code === "AI_JSON_INVALID" || code === "AI_SCHEMA_INVALID";
+          const jitter = Math.floor(Math.random() * 250);
+          const delay = isFormatGlitch
+            ? 250 + jitter
+            : (GEMINI_RETRY_DELAYS_MS[i] ?? 1_200) + jitter;
           if (deadline - Date.now() > delay + 4_000) {
             await sleep(delay);
           } else {
@@ -530,8 +571,8 @@ export async function callMistralStructured<T>({
     }
   }
 
-  // 3. Mistral fallback (if configured)
-  if (mistralKey) {
+  // 3. Mistral fallback (if configured and not cooling down after 402 billing exhaustion)
+  if (mistralKey && !isCoolingDown("mistral-402")) {
     const remaining = deadline - Date.now();
     if (remaining >= 4_000) {
       const startedAt = Date.now();
@@ -576,6 +617,9 @@ export async function callMistralStructured<T>({
       } catch (err) {
         lastError = err;
         const code = classifyMistralError(err);
+        if (code === "MISTRAL_HTTP_402") {
+          setCooldown("mistral-402", MISTRAL_402_COOLDOWN_MS);
+        }
         console.error("[ai:mistral]", { route, model, errorCode: code });
         await logAiUsage({
           userId,

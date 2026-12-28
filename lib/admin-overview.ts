@@ -95,7 +95,9 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     prisma.practiceTest.count(),
     prisma.gradedAttempt.count(),
     prisma.scheduleItem.count(),
-    prisma.aiUsageLog.count({ where: { createdAt: { gte: oneDayAgo } } }),
+    prisma.aiUsageLog.count({
+      where: { createdAt: { gte: oneDayAgo }, status: { in: ["OK", "ERROR"] } },
+    }),
     prisma.aiUsageLog.count({
       where: { createdAt: { gte: oneDayAgo }, status: "ERROR" },
     }),
@@ -121,7 +123,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
       select: { createdAt: true },
     }),
     prisma.aiUsageLog.findMany({
-      where: { createdAt: { gte: sevenDaysAgo } },
+      where: { createdAt: { gte: sevenDaysAgo }, status: { in: ["OK", "ERROR"] } },
       select: { createdAt: true },
     }),
     prisma.scanAnalysis.findMany({
