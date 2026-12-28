@@ -96,7 +96,7 @@ export default function ProgressPage() {
   const maxSubject = Math.max(1, ...(data?.subjects.map((s) => s.count) ?? [1]));
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
         indexLabel="05 / PROGRESS"
         title="Study progress."
@@ -139,33 +139,33 @@ export default function ProgressPage() {
             ].map((card) => (
               <div
                 key={card.label}
-                className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]"
+                className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]"
               >
-                <p className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
                   {card.label}
                 </p>
-                <p className="mt-2 font-serif text-4xl tracking-tight text-[#1A1A18]">
+                <p className="mt-2 font-serif text-4xl tracking-tight text-ink">
                   {card.value}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">{card.detail}</p>
+                <p className="mt-1 font-mono text-[11px] text-ink-muted">{card.detail}</p>
               </div>
             ))}
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6 lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-[#DCD8CF] pb-4">
-                <h2 className="font-serif text-2xl text-[#1A1A18]">Score Trend</h2>
+            <section className="rounded-sm border border-rule bg-surface p-6 lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-rule pb-4">
+                <h2 className="font-serif text-2xl text-ink">Score Trend</h2>
                 <Link
                   href="/grade"
-                  className="font-mono text-[11px] uppercase tracking-wider text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                  className="font-mono text-[11px] uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
                 >
                   OPEN GRADER →
                 </Link>
               </div>
 
               {data.scoreTrend.length === 0 ? (
-                <p className="py-10 text-center font-mono text-xs text-[#5C5A54]">
+                <p className="py-10 text-center font-mono text-xs text-ink-muted">
                   NO GRADED ATTEMPTS YET. COMPLETE A PRACTICE PAPER TO TRACK PROGRESS.
                 </p>
               ) : (
@@ -177,16 +177,16 @@ export default function ProgressPage() {
                       title={`${point.title} — ${point.score}/${point.total} (${point.percent}%)`}
                       className="group flex min-w-[54px] flex-1 flex-col items-center gap-2"
                     >
-                      <span className="font-mono text-[10px] text-[#5C5A54] group-hover:text-[#D94E2A]">
+                      <span className="font-mono text-[10px] text-ink-muted group-hover:text-accent">
                         {point.percent}%
                       </span>
-                      <div className="flex h-36 w-full max-w-[44px] items-end border-b border-[#1A1A18] bg-[#F7F5F0]">
+                      <div className="flex h-36 w-full max-w-[44px] items-end border-b border-ink bg-paper">
                         <div
-                          className="w-full bg-[#D94E2A] transition-opacity group-hover:opacity-85"
+                          className="w-full bg-accent-btn transition-opacity group-hover:opacity-85"
                           style={{ height: `${Math.max(6, point.percent)}%` }}
                         />
                       </div>
-                      <span className="font-mono text-[10px] text-[#5C5A54]">
+                      <span className="font-mono text-[10px] text-ink-muted">
                         {new Date(point.createdAt).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
@@ -198,12 +198,12 @@ export default function ProgressPage() {
               )}
             </section>
 
-            <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-              <h2 className="border-b border-[#DCD8CF] pb-4 font-serif text-2xl text-[#1A1A18]">
+            <section className="rounded-sm border border-rule bg-surface p-6">
+              <h2 className="border-b border-rule pb-4 font-serif text-2xl text-ink">
                 Subject Focus
               </h2>
               {data.subjects.length === 0 ? (
-                <p className="py-8 text-center font-mono text-xs text-[#5C5A54]">
+                <p className="py-8 text-center font-mono text-xs text-ink-muted">
                   NO SUBJECTS LOGGED YET.
                 </p>
               ) : (
@@ -211,14 +211,14 @@ export default function ProgressPage() {
                   {data.subjects.map((item) => (
                     <li key={item.subject}>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="truncate font-medium text-[#1A1A18]">
+                        <span className="truncate font-medium text-ink">
                           {item.subject}
                         </span>
-                        <span className="font-mono text-[#5C5A54]">{item.count}</span>
+                        <span className="font-mono text-ink-muted">{item.count}</span>
                       </div>
-                      <div className="mt-1 h-1.5 w-full bg-[#DCD8CF]">
+                      <div className="mt-1 h-1.5 w-full bg-rule">
                         <div
-                          className="h-full bg-[#1A1A18]"
+                          className="h-full bg-ink"
                           style={{
                             width: `${Math.max(10, Math.round((item.count / maxSubject) * 100))}%`,
                           }}
@@ -231,34 +231,34 @@ export default function ProgressPage() {
             </section>
           </div>
 
-          <section className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[3px_3px_0px_#1A1A18]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCD8CF] pb-4">
+          <section className="rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
                   FROM YOUR RECENT SCANS
                 </p>
-                <h2 className="mt-1 font-serif text-2xl text-[#1A1A18]">
+                <h2 className="mt-1 font-serif text-2xl text-ink">
                   Priority Weak Topics Queue
                 </h2>
               </div>
               <Link
                 href="/tests"
-                className="rounded-[4px] bg-[#D94E2A] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#BF4120]"
+                className="rounded-[4px] bg-accent-btn px-4 py-2 font-mono text-xs font-medium text-accent-btn-ink hover:bg-accent-btn-hover"
               >
                 PRACTICE NOW →
               </Link>
             </div>
 
             {data.weakTopics.length === 0 ? (
-              <p className="py-8 text-center font-mono text-xs text-[#5C5A54]">
+              <p className="py-8 text-center font-mono text-xs text-ink-muted">
                 NO HIGH OR MEDIUM PRIORITY TOPICS YET. UPLOAD A WORKSHEET IN{" "}
-                <Link href="/scan" className="text-[#1A1A18] underline">
+                <Link href="/scan" className="text-ink underline">
                   SCAN
                 </Link>{" "}
                 TO GET STARTED.
               </p>
             ) : (
-              <ul className="divide-y divide-dashed divide-[#DCD8CF]">
+              <ul className="divide-y divide-dashed divide-rule">
                 {data.weakTopics.map((topic, idx) => (
                   <li
                     key={`${topic.scanId}-${idx}`}
@@ -269,26 +269,26 @@ export default function ProgressPage() {
                         <span
                           className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                             topic.priority === "HIGH"
-                              ? "border-[#D94E2A] text-[#D94E2A]"
-                              : "border-[#B8860B] text-[#B8860B]"
+                              ? "border-accent text-accent"
+                              : "border-gold text-gold"
                           }`}
                         >
                           {topic.priority}
                         </span>
-                        <span className="font-mono text-[10px] uppercase text-[#5C5A54]">
+                        <span className="font-mono text-[10px] uppercase text-ink-muted">
                           {topic.subject}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm font-semibold text-[#1A1A18]">
+                      <p className="mt-1 text-sm font-semibold text-ink">
                         {topic.topic}
                       </p>
                       {topic.reason && (
-                        <p className="mt-0.5 text-xs text-[#5C5A54]">{topic.reason}</p>
+                        <p className="mt-0.5 text-xs text-ink-muted">{topic.reason}</p>
                       )}
                     </div>
                     <Link
                       href={`/tests?scanId=${encodeURIComponent(topic.scanId)}`}
-                      className="shrink-0 font-mono text-xs text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                      className="shrink-0 font-mono text-xs text-ink underline underline-offset-4 hover:text-accent"
                     >
                       DRILL TOPIC →
                     </Link>
@@ -298,9 +298,9 @@ export default function ProgressPage() {
             )}
           </section>
 
-          <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCD8CF] pb-4">
-              <h2 className="font-serif text-2xl text-[#1A1A18]">Saved Study Archive</h2>
+          <section className="rounded-sm border border-rule bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
+              <h2 className="font-serif text-2xl text-ink">Saved Study Archive</h2>
               <div className="flex gap-2">
                 {(["scans", "tests", "grades"] as const).map((tab) => (
                   <button
@@ -309,8 +309,8 @@ export default function ProgressPage() {
                     onClick={() => setRecordTab(tab)}
                     className={`rounded-[4px] border px-3 py-1 font-mono text-[11px] uppercase cursor-pointer ${
                       recordTab === tab
-                        ? "border-[#1A1A18] bg-[#1A1A18] text-[#FAF8F4]"
-                        : "border-[#DCD8CF] bg-[#F7F5F0] text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18]"
+                        ? "border-ink bg-ink text-paper"
+                        : "border-rule bg-paper text-ink-muted hover:border-ink hover:text-ink"
                     }`}
                   >
                     {tab}
@@ -320,11 +320,11 @@ export default function ProgressPage() {
             </div>
 
             {data.recentRecords[recordTab].length === 0 ? (
-              <p className="py-8 text-center font-mono text-xs text-[#5C5A54]">
+              <p className="py-8 text-center font-mono text-xs text-ink-muted">
                 NO SAVED {recordTab.toUpperCase()} YET.
               </p>
             ) : (
-              <ul className="divide-y divide-dashed divide-[#DCD8CF]">
+              <ul className="divide-y divide-dashed divide-rule">
                 {data.recentRecords[recordTab].map((item) => {
                   const delType =
                     recordTab === "scans"
@@ -344,15 +344,15 @@ export default function ProgressPage() {
                       className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
                     >
                       <div>
-                        <p className="font-medium text-[#1A1A18]">{item.title}</p>
-                        <p className="font-mono text-[10px] text-[#5C5A54]">
+                        <p className="font-medium text-ink">{item.title}</p>
+                        <p className="font-mono text-[10px] text-ink-muted">
                           {new Date(item.createdAt).toLocaleString("en-US")}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 font-mono text-[11px]">
                         <Link
                           href={openHref}
-                          className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                          className="text-ink underline underline-offset-4 hover:text-accent"
                         >
                           OPEN →
                         </Link>
@@ -362,14 +362,14 @@ export default function ProgressPage() {
                               type="button"
                               disabled={deletingId === item.id}
                               onClick={() => handleDeleteRecord(delType, item.id)}
-                              className="rounded-[2px] bg-[#D94E2A] px-2 py-0.5 text-[#FAF8F4] hover:bg-[#BF4120] disabled:opacity-40 cursor-pointer"
+                              className="rounded-[2px] bg-accent-btn px-2 py-0.5 text-accent-btn-ink hover:bg-accent-btn-hover disabled:opacity-40 cursor-pointer"
                             >
                               {deletingId === item.id ? "DELETING..." : "CONFIRM"}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                              className="text-ink-muted hover:text-ink cursor-pointer"
                             >
                               CANCEL
                             </button>
@@ -378,7 +378,7 @@ export default function ProgressPage() {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(item.id)}
-                            className="text-[#D94E2A] hover:underline cursor-pointer"
+                            className="text-accent hover:underline cursor-pointer"
                           >
                             DELETE
                           </button>

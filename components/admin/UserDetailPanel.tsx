@@ -227,12 +227,12 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           href="/admin/users"
-          className="font-mono text-xs text-[#5C5A54] underline underline-offset-4 hover:text-[#1A1A18]"
+          className="font-mono text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
         >
           ← BACK TO USERS
         </Link>
         {isSelf && (
-          <span className="rounded-[2px] border border-[#D94E2A] bg-[#FAF8F4] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#D94E2A]">
+          <span className="rounded-[2px] border border-accent bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
             YOUR ACCOUNT (SELF-PROTECTION ACTIVE)
           </span>
         )}
@@ -243,28 +243,28 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
       {notice && (
         <div
           role="status"
-          className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] px-4 py-3 font-mono text-xs text-[#1A1A18]"
+          className="rounded-sm border border-ink bg-surface px-4 py-3 font-mono text-xs text-ink"
         >
           ✓ {notice}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="space-y-5 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[3px_3px_0px_#1A1A18] lg:col-span-2">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCD8CF] pb-4">
+        <section className="space-y-5 rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)] lg:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
             <div>
-              <h2 className="font-serif text-3xl text-[#1A1A18]">
+              <h2 className="font-serif text-3xl text-ink">
                 {user.name ?? "Unnamed User"}
               </h2>
-              <p className="mt-1 font-mono text-xs text-[#5C5A54]">{user.email}</p>
-              <p className="mt-1 font-mono text-[10px] text-[#5C5A54]">ID: {user.id}</p>
+              <p className="mt-1 font-mono text-xs text-ink-muted">{user.email}</p>
+              <p className="mt-1 font-mono text-[10px] text-ink-muted">ID: {user.id}</p>
             </div>
             <div className="flex gap-2">
               <span
                 className={`rounded-[2px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase ${
                   user.role === "ADMIN"
-                    ? "border-[#D94E2A] text-[#D94E2A]"
-                    : "border-[#DCD8CF] text-[#5C5A54]"
+                    ? "border-accent text-accent"
+                    : "border-rule text-ink-muted"
                 }`}
               >
                 {user.role}
@@ -272,8 +272,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
               <span
                 className={`rounded-[2px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase ${
                   user.suspendedAt
-                    ? "border-[#D94E2A] bg-[#D94E2A]/10 text-[#D94E2A]"
-                    : "border-[#1A1A18] text-[#1A1A18]"
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-ink text-ink"
                 }`}
               >
                 {user.suspendedAt ? "SUSPENDED" : "ACTIVE"}
@@ -283,24 +283,24 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
 
           <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#5C5A54]">Scans</dt>
-              <dd className="mt-1 font-serif text-2xl text-[#1A1A18]">{user.counts.scans}</dd>
+              <dt className="font-mono text-[10px] uppercase text-ink-muted">Scans</dt>
+              <dd className="mt-1 font-serif text-2xl text-ink">{user.counts.scans}</dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#5C5A54]">Tests</dt>
-              <dd className="mt-1 font-serif text-2xl text-[#1A1A18]">{user.counts.tests}</dd>
+              <dt className="font-mono text-[10px] uppercase text-ink-muted">Tests</dt>
+              <dd className="mt-1 font-serif text-2xl text-ink">{user.counts.tests}</dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#5C5A54]">Grades</dt>
-              <dd className="mt-1 font-serif text-2xl text-[#1A1A18]">{user.counts.grades}</dd>
+              <dt className="font-mono text-[10px] uppercase text-ink-muted">Grades</dt>
+              <dd className="mt-1 font-serif text-2xl text-ink">{user.counts.grades}</dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#5C5A54]">Schedule</dt>
-              <dd className="mt-1 font-serif text-2xl text-[#1A1A18]">{user.counts.schedule}</dd>
+              <dt className="font-mono text-[10px] uppercase text-ink-muted">Schedule</dt>
+              <dd className="mt-1 font-serif text-2xl text-ink">{user.counts.schedule}</dd>
             </div>
           </dl>
 
-          <div className="space-y-1 border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
+          <div className="space-y-1 border-t border-dashed border-rule pt-4 font-mono text-[11px] text-ink-muted">
             <p>
               PASSWORD LOGIN: {user.hasPassword ? "ENABLED" : "NOT SET"} · EMAIL VERIFIED:{" "}
               {user.emailVerified ? "YES" : "NO"} · OAUTH:{" "}
@@ -315,20 +315,20 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 : "NOT RECORDED"}
             </p>
             {user.suspendedAt && (
-              <p className="text-[#D94E2A]">
+              <p className="text-accent">
                 SUSPENDED AT: {new Date(user.suspendedAt).toLocaleString("en-US")}
               </p>
             )}
           </div>
         </section>
 
-        <section className="space-y-4 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-          <h3 className="border-b border-[#DCD8CF] pb-3 font-serif text-xl text-[#1A1A18]">
+        <section className="space-y-4 rounded-sm border border-rule bg-surface p-6">
+          <h3 className="border-b border-rule pb-3 font-serif text-xl text-ink">
             Controls
           </h3>
 
           <div className="space-y-2">
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+            <label className="block font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               Suspension
             </label>
             {!user.suspendedAt && !isSelf && (
@@ -337,7 +337,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Optional reason for audit log"
-                className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                className="w-full rounded-[2px] border border-rule bg-paper px-3 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
               />
             )}
             <div className="flex gap-2">
@@ -345,7 +345,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 type="button"
                 disabled={isSelf || busy === "suspend"}
                 onClick={handleToggleSuspend}
-                className="flex-1 rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 rounded-[4px] border border-ink bg-paper px-3 py-2 font-mono text-xs font-medium text-ink hover:bg-ink hover:text-paper disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 {busy === "suspend"
                   ? "UPDATING..."
@@ -359,7 +359,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 <button
                   type="button"
                   onClick={() => setConfirmSuspendAction(false)}
-                  className="rounded-[4px] border border-[#DCD8CF] px-2.5 py-2 font-mono text-[11px] text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                  className="rounded-[4px] border border-rule px-2.5 py-2 font-mono text-[11px] text-ink-muted hover:text-ink cursor-pointer"
                 >
                   CANCEL
                 </button>
@@ -367,8 +367,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             </div>
           </div>
 
-          <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <div className="space-y-2 border-t border-dashed border-rule pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               Role Access
             </p>
             <div className="flex gap-2">
@@ -376,7 +376,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 type="button"
                 disabled={(isSelf && user.role === "ADMIN") || busy === "role"}
                 onClick={handleRoleToggle}
-                className="flex-1 rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#D94E2A] hover:border-[#D94E2A] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 rounded-[4px] border border-ink bg-surface px-3 py-2 font-mono text-xs font-medium text-ink hover:bg-accent-btn hover:border-accent-btn hover:text-accent-btn-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 {busy === "role"
                   ? "UPDATING..."
@@ -390,7 +390,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 <button
                   type="button"
                   onClick={() => setConfirmRoleAction(false)}
-                  className="rounded-[4px] border border-[#DCD8CF] px-2.5 py-2 font-mono text-[11px] text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                  className="rounded-[4px] border border-rule px-2.5 py-2 font-mono text-[11px] text-ink-muted hover:text-ink cursor-pointer"
                 >
                   CANCEL
                 </button>
@@ -398,30 +398,30 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
             </div>
           </div>
 
-          <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <div className="space-y-2 border-t border-dashed border-rule pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               Active Sessions
             </p>
             <button
               type="button"
               disabled={busy === "revoke"}
               onClick={handleRevokeSessions}
-              className="w-full rounded-[4px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer"
+              className="w-full rounded-[4px] border border-rule bg-paper px-3 py-2 font-mono text-xs font-medium text-ink hover:border-ink disabled:opacity-40 cursor-pointer"
             >
               {busy === "revoke" ? "REVOKING..." : "FORCE SIGN OUT ALL SESSIONS"}
             </button>
           </div>
 
-          <div className="space-y-2 border-t border-dashed border-[#DCD8CF] pt-4">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <div className="space-y-2 border-t border-dashed border-rule pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               Reset Password (DB scrypt hash)
             </p>
             {isSelf ? (
-              <p className="text-xs leading-relaxed text-[#5C5A54]">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 Use{" "}
                 <Link
                   href="/admin/settings"
-                  className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                  className="text-ink underline underline-offset-4 hover:text-accent"
                 >
                   Admin Settings
                 </Link>{" "}
@@ -436,12 +436,12 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                   minLength={10}
                   required
                   placeholder="New password (min 10 chars)"
-                  className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                  className="w-full rounded-[2px] border border-rule bg-paper px-3 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={busy === "password"}
-                  className="w-full rounded-[4px] bg-[#1A1A18] px-3 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] disabled:opacity-40 cursor-pointer"
+                  className="w-full rounded-[4px] bg-ink px-3 py-2 font-mono text-xs font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink disabled:opacity-40 cursor-pointer"
                 >
                   {busy === "password" ? "SAVING..." : "SET NEW PASSWORD"}
                 </button>
@@ -450,8 +450,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
           </div>
 
           {!isSelf && (
-            <div className="space-y-2 border-t border-dashed border-[#D94E2A]/60 pt-4">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#D94E2A]">
+            <div className="space-y-2 border-t border-dashed border-accent/60 pt-4">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
                 Danger Zone · Delete User
               </p>
               <input
@@ -459,7 +459,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                 value={confirmEmail}
                 onChange={(e) => setConfirmEmail(e.target.value)}
                 placeholder={`Type ${user.email}`}
-                className="w-full rounded-[2px] border border-[#D94E2A]/60 bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#D94E2A] focus:outline-none"
+                className="w-full rounded-[2px] border border-accent/60 bg-paper px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
               />
               <button
                 type="button"
@@ -468,7 +468,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                   confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()
                 }
                 onClick={handleDeleteUser}
-                className="w-full rounded-[4px] bg-[#D94E2A] px-3 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#BF4120] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full rounded-[4px] bg-accent-btn px-3 py-2 font-mono text-xs font-medium text-accent-btn-ink hover:bg-accent-btn-hover disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 {busy === "delete" ? "DELETING..." : "PERMANENTLY DELETE"}
               </button>
@@ -477,8 +477,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
         </section>
       </div>
 
-      <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-        <div className="flex flex-wrap gap-2 border-b border-[#DCD8CF] pb-4">
+      <section className="rounded-sm border border-rule bg-surface p-6">
+        <div className="flex flex-wrap gap-2 border-b border-rule pb-4">
           {(["scans", "tests", "grades", "schedule"] as DetailTab[]).map((tab) => (
             <button
               key={tab}
@@ -486,8 +486,8 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
               onClick={() => setActiveTab(tab)}
               className={`rounded-[4px] border px-3 py-1.5 font-mono text-xs uppercase cursor-pointer ${
                 activeTab === tab
-                  ? "border-[#1A1A18] bg-[#1A1A18] text-[#FAF8F4]"
-                  : "border-[#DCD8CF] bg-[#F7F5F0] text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18]"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-rule bg-paper text-ink-muted hover:border-ink hover:text-ink"
               }`}
             >
               {tab}
@@ -498,14 +498,14 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
         <div className="mt-4">
           {activeTab === "scans" &&
             (user.scanAnalyses.length === 0 ? (
-              <p className="py-6 font-mono text-xs text-[#5C5A54]">No scan analyses yet.</p>
+              <p className="py-6 font-mono text-xs text-ink-muted">No scan analyses yet.</p>
             ) : (
-              <ul className="divide-y divide-[#DCD8CF]">
+              <ul className="divide-y divide-rule">
                 {user.scanAnalyses.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
-                      <strong className="font-medium text-[#1A1A18]">{s.subject}</strong>{" "}
-                      <span className="font-mono text-xs text-[#5C5A54]">
+                      <strong className="font-medium text-ink">{s.subject}</strong>{" "}
+                      <span className="font-mono text-xs text-ink-muted">
                         · {s.topicCount} topic(s) ·{" "}
                         {new Date(s.createdAt).toLocaleDateString("en-US")}
                       </span>
@@ -514,7 +514,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                       type="button"
                       disabled={busy === `del-${s.id}`}
                       onClick={() => handleDeleteContent("scan", s.id)}
-                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                      className="font-mono text-[11px] text-accent hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       DELETE
                     </button>
@@ -525,14 +525,14 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
 
           {activeTab === "tests" &&
             (user.practiceTests.length === 0 ? (
-              <p className="py-6 font-mono text-xs text-[#5C5A54]">No practice tests yet.</p>
+              <p className="py-6 font-mono text-xs text-ink-muted">No practice tests yet.</p>
             ) : (
-              <ul className="divide-y divide-[#DCD8CF]">
+              <ul className="divide-y divide-rule">
                 {user.practiceTests.map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
-                      <strong className="font-medium text-[#1A1A18]">{t.title}</strong>{" "}
-                      <span className="font-mono text-xs text-[#5C5A54]">
+                      <strong className="font-medium text-ink">{t.title}</strong>{" "}
+                      <span className="font-mono text-xs text-ink-muted">
                         · {t.subject} · {t.difficulty} · {t.totalMarks}m
                       </span>
                     </span>
@@ -540,7 +540,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                       type="button"
                       disabled={busy === `del-${t.id}`}
                       onClick={() => handleDeleteContent("test", t.id)}
-                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                      className="font-mono text-[11px] text-accent hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       DELETE
                     </button>
@@ -551,14 +551,14 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
 
           {activeTab === "grades" &&
             (user.gradedAttempts.length === 0 ? (
-              <p className="py-6 font-mono text-xs text-[#5C5A54]">No graded attempts yet.</p>
+              <p className="py-6 font-mono text-xs text-ink-muted">No graded attempts yet.</p>
             ) : (
-              <ul className="divide-y divide-[#DCD8CF]">
+              <ul className="divide-y divide-rule">
                 {user.gradedAttempts.map((g) => (
                   <li key={g.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span>
-                      <strong className="font-medium text-[#1A1A18]">{g.paperTitle}</strong>{" "}
-                      <span className="font-mono text-xs text-[#D94E2A]">
+                      <strong className="font-medium text-ink">{g.paperTitle}</strong>{" "}
+                      <span className="font-mono text-xs text-accent">
                         · {g.score}/{g.total}
                       </span>
                     </span>
@@ -566,7 +566,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                       type="button"
                       disabled={busy === `del-${g.id}`}
                       onClick={() => handleDeleteContent("grade", g.id)}
-                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                      className="font-mono text-[11px] text-accent hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       DELETE
                     </button>
@@ -577,20 +577,20 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
 
           {activeTab === "schedule" &&
             (user.scheduleItems.length === 0 ? (
-              <p className="py-6 font-mono text-xs text-[#5C5A54]">No schedule items yet.</p>
+              <p className="py-6 font-mono text-xs text-ink-muted">No schedule items yet.</p>
             ) : (
-              <ul className="divide-y divide-[#DCD8CF]">
+              <ul className="divide-y divide-rule">
                 {user.scheduleItems.map((item) => (
                   <li
                     key={item.id}
                     className="flex items-center justify-between gap-3 py-3 text-sm"
                   >
                     <span>
-                      <span className="font-mono text-xs text-[#5C5A54]">
+                      <span className="font-mono text-xs text-ink-muted">
                         {item.startTime}–{item.endTime}
                       </span>{" "}
-                      <strong className="ml-2 font-medium text-[#1A1A18]">{item.title}</strong>
-                      <span className="ml-2 rounded-[2px] border border-[#DCD8CF] px-1.5 py-0.5 font-mono text-[10px] text-[#5C5A54]">
+                      <strong className="ml-2 font-medium text-ink">{item.title}</strong>
+                      <span className="ml-2 rounded-[2px] border border-rule px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
                         {item.category}
                       </span>
                     </span>
@@ -598,7 +598,7 @@ export function UserDetailPanel({ initialUser, isSelf }: UserDetailPanelProps) {
                       type="button"
                       disabled={busy === `del-${item.id}`}
                       onClick={() => handleDeleteContent("schedule", item.id)}
-                      className="font-mono text-[11px] text-[#D94E2A] hover:underline disabled:opacity-40 cursor-pointer"
+                      className="font-mono text-[11px] text-accent hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       DELETE
                     </button>

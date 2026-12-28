@@ -198,18 +198,18 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl space-y-8 px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
         indexLabel="06 / ACCOUNT"
         title="Account & privacy."
-        subtitle="Update your profile, manage sign-in credentials, export a full JSON copy of your study data, or delete your account."
+        subtitle="Update your profile, manage sign-in credentials, download a copy of your study data, or delete your account."
       />
 
       {error && <EditorialError message={error} onDismiss={() => setError(null)} />}
       {notice && (
         <div
           role="status"
-          className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] px-4 py-3 font-mono text-xs text-[#1A1A18]"
+          className="rounded-sm border border-ink bg-surface px-4 py-3 font-mono text-xs text-ink"
         >
           ✓ {notice}
         </div>
@@ -219,17 +219,17 @@ export default function AccountSettingsPage() {
       {!loading && account && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="space-y-5 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[3px_3px_0px_#1A1A18]">
-              <div className="border-b border-[#DCD8CF] pb-4">
-                <h2 className="font-serif text-2xl text-[#1A1A18]">Profile</h2>
-                <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">
+            <section className="space-y-5 rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
+              <div className="border-b border-rule pb-4">
+                <h2 className="font-serif text-2xl text-ink">Profile</h2>
+                <p className="mt-1 font-mono text-[11px] text-ink-muted">
                   {account.email} · ROLE: {account.role}
                 </p>
               </div>
 
               <form onSubmit={handleSaveName} className="space-y-4">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     DISPLAY NAME
                   </span>
                   <input
@@ -239,19 +239,19 @@ export default function AccountSettingsPage() {
                     maxLength={80}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                    className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={busy === "name"}
-                  className="rounded-[4px] bg-[#1A1A18] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] disabled:opacity-50 cursor-pointer"
+                  className="rounded-[4px] bg-ink px-4 py-2 font-mono text-xs font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink disabled:opacity-50 cursor-pointer"
                 >
                   {busy === "name" ? "SAVING..." : "SAVE NAME"}
                 </button>
               </form>
 
-              <div className="space-y-1 border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
+              <div className="space-y-1 border-t border-dashed border-rule pt-4 font-mono text-[11px] text-ink-muted">
                 <p>
                   SAVED DATA: {account.counts.scans} scans · {account.counts.tests} tests ·{" "}
                   {account.counts.grades} grades · {account.counts.schedule} schedule blocks
@@ -267,12 +267,12 @@ export default function AccountSettingsPage() {
               </div>
             </section>
 
-            <section className="space-y-5 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[3px_3px_0px_#1A1A18]">
-              <div className="border-b border-[#DCD8CF] pb-4">
-                <h2 className="font-serif text-2xl text-[#1A1A18]">
+            <section className="space-y-5 rounded-sm border border-ink bg-surface p-6 shadow-[3px_3px_0px_var(--shadow-ink)]">
+              <div className="border-b border-rule pb-4">
+                <h2 className="font-serif text-2xl text-ink">
                   {account.hasPassword ? "Change Password" : "Set Email Password"}
                 </h2>
-                <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">
+                <p className="mt-1 font-mono text-[11px] text-ink-muted">
                   {account.hasPassword
                     ? "Minimum 10 characters · Signs out all devices on update"
                     : "Add an optional password so you can also sign in with email"}
@@ -282,7 +282,7 @@ export default function AccountSettingsPage() {
               <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
                 {account.hasPassword && (
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       CURRENT PASSWORD
                     </span>
                     <input
@@ -291,13 +291,13 @@ export default function AccountSettingsPage() {
                       autoComplete="current-password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                      className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
                     />
                   </label>
                 )}
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     NEW PASSWORD
                   </span>
                   <input
@@ -308,12 +308,12 @@ export default function AccountSettingsPage() {
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     CONFIRM PASSWORD
                   </span>
                   <input
@@ -324,14 +324,14 @@ export default function AccountSettingsPage() {
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
                   />
                 </label>
 
                 <button
                   type="submit"
                   disabled={busy === "password"}
-                  className="rounded-[4px] bg-[#D94E2A] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+                  className="rounded-[4px] bg-accent-btn px-4 py-2 font-mono text-xs font-medium text-accent-btn-ink hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
                 >
                   {busy === "password"
                     ? "SAVING..."
@@ -344,38 +344,38 @@ export default function AccountSettingsPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="space-y-4 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-              <h2 className="border-b border-[#DCD8CF] pb-3 font-serif text-2xl text-[#1A1A18]">
+            <section className="space-y-4 rounded-sm border border-rule bg-surface p-6">
+              <h2 className="border-b border-rule pb-3 font-serif text-2xl text-ink">
                 Data &amp; Sessions
               </h2>
-              <p className="text-sm text-[#5C5A54]">
-                Download a complete JSON backup of your scans, practice tests, grading
+              <p className="text-sm text-ink-muted">
+                Download a complete backup of your scans, practice tests, grading
                 reports, schedule items, and bug reports.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a
                   href="/api/account/export"
                   download
-                  className="inline-flex items-center gap-2 rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-4 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4]"
+                  className="inline-flex items-center gap-2 rounded-[4px] border border-ink bg-paper px-4 py-2 font-mono text-xs font-medium text-ink hover:bg-ink hover:text-paper"
                 >
-                  <Download className="h-3.5 w-3.5" /> EXPORT MY DATA (JSON)
+                  <Download className="h-3.5 w-3.5" /> EXPORT MY DATA
                 </a>
                 <button
                   type="button"
                   disabled={busy === "revoke"}
                   onClick={handleRevokeAll}
-                  className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-4 py-2 font-mono text-xs font-medium text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18] disabled:opacity-50 cursor-pointer"
+                  className="rounded-[4px] border border-rule bg-surface px-4 py-2 font-mono text-xs font-medium text-ink-muted hover:border-ink hover:text-ink disabled:opacity-50 cursor-pointer"
                 >
                   {busy === "revoke" ? "SIGNING OUT..." : "SIGN OUT ALL DEVICES"}
                 </button>
               </div>
             </section>
 
-            <section className="space-y-4 rounded-sm border border-[#D94E2A] bg-[#FAF8F4] p-6">
-              <h2 className="border-b border-[#DCD8CF] pb-3 font-serif text-2xl text-[#D94E2A]">
+            <section className="space-y-4 rounded-sm border border-accent bg-surface p-6">
+              <h2 className="border-b border-rule pb-3 font-serif text-2xl text-accent">
                 Delete Account
               </h2>
-              <p className="text-xs leading-relaxed text-[#5C5A54]">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 Permanently removes your account and all associated scans, tests, graded
                 attempts, and schedule items. This cannot be undone.
               </p>
@@ -386,7 +386,7 @@ export default function AccountSettingsPage() {
                   value={deleteEmail}
                   onChange={(e) => setDeleteEmail(e.target.value)}
                   placeholder={`Type ${account.email} to confirm`}
-                  className="w-full rounded-[2px] border border-[#D94E2A]/60 bg-[#F7F5F0] px-3 py-2 text-xs text-[#1A1A18] focus:border-[#D94E2A] focus:outline-none"
+                  className="w-full rounded-[2px] border border-accent/60 bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                 />
                 {account.hasPassword && (
                   <input
@@ -395,7 +395,7 @@ export default function AccountSettingsPage() {
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder="Enter current password"
-                    className="w-full rounded-[2px] border border-[#D94E2A]/60 bg-[#F7F5F0] px-3 py-2 text-xs text-[#1A1A18] focus:border-[#D94E2A] focus:outline-none"
+                    className="w-full rounded-[2px] border border-accent/60 bg-paper px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                   />
                 )}
                 <button
@@ -404,7 +404,7 @@ export default function AccountSettingsPage() {
                     busy === "delete" ||
                     deleteEmail.trim().toLowerCase() !== account.email.toLowerCase()
                   }
-                  className="rounded-[4px] bg-[#D94E2A] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#BF4120] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  className="rounded-[4px] bg-accent-btn px-4 py-2 font-mono text-xs font-medium text-accent-btn-ink hover:bg-accent-btn-hover disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {busy === "delete" ? "DELETING..." : "DELETE MY ACCOUNT"}
                 </button>

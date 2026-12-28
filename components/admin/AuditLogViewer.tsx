@@ -117,8 +117,8 @@ export function AuditLogViewer() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-4">
-        <p className="font-mono text-xs text-[#5C5A54]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-rule bg-surface p-4">
+        <p className="font-mono text-xs text-ink-muted">
           IMMUTABLE ADMIN ACTION HISTORY · NO SECRETS STORED
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +130,7 @@ export function AuditLogViewer() {
               setPage(1);
               setActionFilter(e.target.value);
             }}
-            className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+            className="rounded-[2px] border border-rule bg-paper px-3 py-2 font-mono text-xs text-ink focus:border-ink focus:outline-none"
           >
             {ACTION_OPTIONS.map((opt) => (
               <option key={opt || "ALL"} value={opt}>
@@ -143,7 +143,7 @@ export function AuditLogViewer() {
             type="button"
             disabled={logs.length === 0}
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-2 font-mono text-xs text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-ink bg-surface px-3 py-2 font-mono text-xs text-ink hover:bg-ink hover:text-paper disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             <Download className="h-3.5 w-3.5" /> EXPORT CSV
           </button>
@@ -154,10 +154,10 @@ export function AuditLogViewer() {
       {loading && <EditorialLoading label="LOADING AUDIT LOG" />}
 
       {!loading && (
-        <div className="overflow-x-auto rounded-sm border border-[#1A1A18] bg-[#FAF8F4] shadow-[3px_3px_0px_#1A1A18]">
+        <div className="overflow-x-auto rounded-sm border border-ink bg-surface shadow-[3px_3px_0px_var(--shadow-ink)]">
           <table className="w-full min-w-[780px] text-left">
-            <thead className="border-b border-[#1A1A18] bg-[#F7F5F0]">
-              <tr className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+            <thead className="border-b border-ink bg-paper">
+              <tr className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
                 <th className="px-4 py-3">Timestamp</th>
                 <th className="px-4 py-3">Actor</th>
                 <th className="px-4 py-3">Action</th>
@@ -165,35 +165,35 @@ export function AuditLogViewer() {
                 <th className="px-4 py-3">Metadata</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCD8CF]">
+            <tbody className="divide-y divide-rule">
               {logs.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-4 py-10 text-center font-mono text-xs text-[#5C5A54]"
+                    className="px-4 py-10 text-center font-mono text-xs text-ink-muted"
                   >
                     NO AUDIT EVENTS RECORDED YET.
                   </td>
                 </tr>
               ) : (
                 logs.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-[#F7F5F0]/70">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#5C5A54]">
+                  <tr key={entry.id} className="hover:bg-paper/70">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-ink-muted">
                       {new Date(entry.createdAt).toLocaleString("en-US")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-[#1A1A18]">
+                    <td className="px-4 py-3 font-mono text-[11px] text-ink">
                       {entry.actorEmail}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-[2px] border border-[#1A1A18] bg-[#F7F5F0] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#1A1A18]">
+                      <span className="rounded-[2px] border border-ink bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink">
                         {entry.action}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-[#5C5A54]">
+                    <td className="px-4 py-3 font-mono text-[11px] text-ink-muted">
                       {entry.targetType}
                       {entry.targetId ? `:${entry.targetId}` : ""}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-[#5C5A54]">
+                    <td className="px-4 py-3 font-mono text-[11px] text-ink-muted">
                       {formatMetadata(entry.metadata)}
                     </td>
                   </tr>
@@ -204,7 +204,7 @@ export function AuditLogViewer() {
         </div>
       )}
 
-      <div className="flex items-center justify-between font-mono text-xs text-[#5C5A54]">
+      <div className="flex items-center justify-between font-mono text-xs text-ink-muted">
         <span>
           {total} event(s) · Page {page} of {totalPages}
         </span>
@@ -216,7 +216,7 @@ export function AuditLogViewer() {
               setLoading(true);
               setPage((p) => Math.max(1, p - 1));
             }}
-            className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="rounded-[4px] border border-rule bg-surface px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             ← PREV
           </button>
@@ -227,7 +227,7 @@ export function AuditLogViewer() {
               setLoading(true);
               setPage((p) => Math.min(totalPages, p + 1));
             }}
-            className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="rounded-[4px] border border-rule bg-surface px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             NEXT →
           </button>

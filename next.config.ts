@@ -7,8 +7,8 @@ const cspDirectives = [
   isProd
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob: https://lh3.googleusercontent.com",
   "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",
   "form-action 'self' https://accounts.google.com",

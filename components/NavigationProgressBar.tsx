@@ -3,10 +3,6 @@
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-/**
- * Subtle 3px vermilion progress bar at the top edge of the viewport
- * giving instant feedback on internal link navigation.
- */
 export function NavigationProgressBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -70,9 +66,9 @@ export function NavigationProgressBar() {
       role="status"
       aria-live="polite"
       aria-label="Loading page"
-      className="pointer-events-none fixed top-0 right-0 left-0 z-[100] h-[3px] overflow-hidden bg-[#DCD8CF]/80 print:hidden"
+      className="pointer-events-none fixed top-0 right-0 left-0 z-[100] h-[3px] overflow-hidden bg-rule/80 print:hidden"
     >
-      <div className="animate-hairline-progress h-full w-2/5 bg-[#D94E2A]" />
+      <div className="animate-hairline-progress h-full w-2/5 bg-accent-btn" />
     </div>
   );
 }

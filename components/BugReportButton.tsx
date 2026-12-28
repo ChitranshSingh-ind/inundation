@@ -21,10 +21,10 @@ interface UserTicket {
 }
 
 const STATUS_STYLES: Record<UserTicket["status"], string> = {
-  OPEN: "border-[#D94E2A] text-[#D94E2A]",
-  IN_PROGRESS: "border-[#B8860B] text-[#B8860B]",
-  RESOLVED: "border-[#1E4D3B] text-[#1E4D3B]",
-  CLOSED: "border-[#DCD8CF] text-[#5C5A54]",
+  OPEN: "border-accent text-accent",
+  IN_PROGRESS: "border-gold text-gold",
+  RESOLVED: "border-forest text-forest",
+  CLOSED: "border-rule text-ink-muted",
 };
 
 interface BugReportButtonProps {
@@ -189,7 +189,7 @@ export function BugReportButton({
         <button
           type="button"
           onClick={openModal}
-          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#5C5A54] transition-colors duration-150 hover:border-[#D94E2A] hover:text-[#D94E2A] cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-rule bg-surface px-2.5 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-150 hover:border-accent hover:text-accent cursor-pointer"
           aria-label="Report a bug"
         >
           <Bug className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ export function BugReportButton({
         <button
           type="button"
           onClick={openModal}
-          className="flex w-full items-center gap-2 py-3 text-left font-mono text-xs font-medium uppercase tracking-wider text-[#D94E2A] hover:underline cursor-pointer"
+          className="flex w-full items-center gap-2 py-3 text-left font-mono text-xs font-medium uppercase tracking-wider text-accent hover:underline cursor-pointer"
         >
           <Bug className="h-3.5 w-3.5" />
           Report a Bug / Add Ticket
@@ -211,20 +211,20 @@ export function BugReportButton({
           role="dialog"
           aria-modal="true"
           aria-labelledby="bug-ticket-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1A18]/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[6px_6px_0px_#1A1A18]">
-            <div className="flex items-start justify-between gap-4 border-b border-[#DCD8CF] pb-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-ink bg-surface p-6 shadow-[6px_6px_0px_var(--shadow-ink)]">
+            <div className="flex items-start justify-between gap-4 border-b border-rule pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-[#D94E2A]">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
                   SUPPORT · BUG TICKET
                 </p>
                 <h2
                   id="bug-ticket-title"
-                  className="mt-1 font-serif text-2xl text-[#1A1A18]"
+                  className="mt-1 font-serif text-2xl text-ink"
                 >
                   Report a bug.
                 </h2>
@@ -233,13 +233,13 @@ export function BugReportButton({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close bug report modal"
-                className="rounded-[2px] border border-[#DCD8CF] p-1.5 text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18] cursor-pointer"
+                className="rounded-[2px] border border-rule p-1.5 text-ink-muted hover:border-ink hover:text-ink cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 flex gap-2 border-b border-dashed border-[#DCD8CF] pb-3">
+            <div className="mt-4 flex gap-2 border-b border-dashed border-rule pb-3">
               <button
                 type="button"
                 onClick={() => {
@@ -248,8 +248,8 @@ export function BugReportButton({
                 }}
                 className={`rounded-[4px] border px-3 py-1.5 font-mono text-[11px] uppercase cursor-pointer ${
                   tab === "new"
-                    ? "border-[#1A1A18] bg-[#1A1A18] text-[#FAF8F4]"
-                    : "border-[#DCD8CF] bg-[#F7F5F0] text-[#5C5A54] hover:border-[#1A1A18]"
+                    ? "border-ink bg-ink text-paper"
+                    : "border-rule bg-paper text-ink-muted hover:border-ink"
                 }`}
               >
                 New Ticket
@@ -263,8 +263,8 @@ export function BugReportButton({
                 }}
                 className={`rounded-[4px] border px-3 py-1.5 font-mono text-[11px] uppercase cursor-pointer ${
                   tab === "mine"
-                    ? "border-[#1A1A18] bg-[#1A1A18] text-[#FAF8F4]"
-                    : "border-[#DCD8CF] bg-[#F7F5F0] text-[#5C5A54] hover:border-[#1A1A18]"
+                    ? "border-ink bg-ink text-paper"
+                    : "border-rule bg-paper text-ink-muted hover:border-ink"
                 }`}
               >
                 My Tickets
@@ -274,14 +274,14 @@ export function BugReportButton({
             {tab === "new" ? (
               success ? (
                 <div className="mt-5 space-y-4">
-                  <div className="rounded-sm border border-[#1E4D3B] bg-[#F7F5F0] p-4">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#1E4D3B]">
+                  <div className="rounded-sm border border-forest bg-paper p-4">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-forest">
                       TICKET SUBMITTED
                     </p>
-                    <p className="mt-1.5 text-sm font-medium text-[#1A1A18]">
+                    <p className="mt-1.5 text-sm font-medium text-ink">
                       Thanks for reporting this — your ticket has been logged.
                     </p>
-                    <p className="mt-2 font-mono text-[11px] text-[#5C5A54]">
+                    <p className="mt-2 font-mono text-[11px] text-ink-muted">
                       ID: {success.id}
                       {success.notified
                         ? ` · Alert sent via ${success.channels.join(", ").toUpperCase()}`
@@ -292,7 +292,7 @@ export function BugReportButton({
                   {!success.notified && (
                     <a
                       href={mailtoHref}
-                      className="inline-flex w-full items-center justify-center rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-4 py-2 font-mono text-xs font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4]"
+                      className="inline-flex w-full items-center justify-center rounded-[4px] border border-ink bg-surface px-4 py-2 font-mono text-xs font-medium text-ink hover:bg-ink hover:text-paper"
                     >
                       Also send via Email App →
                     </a>
@@ -302,14 +302,14 @@ export function BugReportButton({
                     <button
                       type="button"
                       onClick={() => setSuccess(null)}
-                      className="font-mono text-xs text-[#5C5A54] underline underline-offset-4 hover:text-[#1A1A18] cursor-pointer"
+                      className="font-mono text-xs text-ink-muted underline underline-offset-4 hover:text-ink cursor-pointer"
                     >
                       SUBMIT ANOTHER
                     </button>
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
-                      className="rounded-[4px] bg-[#1A1A18] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] cursor-pointer"
+                      className="rounded-[4px] bg-ink px-4 py-2 font-mono text-xs font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink cursor-pointer"
                     >
                       DONE
                     </button>
@@ -325,7 +325,7 @@ export function BugReportButton({
                   )}
 
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       SHORT TITLE
                     </span>
                     <input
@@ -335,13 +335,13 @@ export function BugReportButton({
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="e.g., Photo upload fails on /scan"
-                      className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+                      className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
                     />
                   </label>
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                         CATEGORY
                       </span>
                       <select
@@ -349,7 +349,7 @@ export function BugReportButton({
                         onChange={(e) =>
                           setCategory(e.target.value as TicketCategory)
                         }
-                        className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-xs font-medium text-[#1A1A18]"
+                        className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-xs font-medium text-ink"
                       >
                         <option value="BUG">Bug / Crash</option>
                         <option value="AI_ERROR">AI / Scan Error</option>
@@ -360,7 +360,7 @@ export function BugReportButton({
                     </label>
 
                     <label className="block">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                         SEVERITY
                       </span>
                       <select
@@ -368,7 +368,7 @@ export function BugReportButton({
                         onChange={(e) =>
                           setSeverity(e.target.value as TicketSeverity)
                         }
-                        className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-xs font-medium text-[#1A1A18]"
+                        className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-xs font-medium text-ink"
                       >
                         <option value="LOW">Low</option>
                         <option value="MEDIUM">Medium</option>
@@ -378,7 +378,7 @@ export function BugReportButton({
                   </div>
 
                   <label className="block">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       WHAT HAPPENED?
                     </span>
                     <textarea
@@ -388,26 +388,26 @@ export function BugReportButton({
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe the steps, what you expected, and any error text shown..."
-                      className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+                      className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
                     />
                   </label>
 
-                  <p className="font-mono text-[10px] text-[#5C5A54]">
+                  <p className="font-mono text-[10px] text-ink-muted">
                     AUTO-ATTACHED PAGE: {pathname}
                   </p>
 
-                  <div className="flex items-center justify-end gap-3 border-t border-dashed border-[#DCD8CF] pt-4">
+                  <div className="flex items-center justify-end gap-3 border-t border-dashed border-rule pt-4">
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
-                      className="rounded-[4px] border border-[#DCD8CF] px-4 py-2 font-mono text-xs text-[#5C5A54] hover:border-[#1A1A18] hover:text-[#1A1A18] cursor-pointer"
+                      className="rounded-[4px] border border-rule px-4 py-2 font-mono text-xs text-ink-muted hover:border-ink hover:text-ink cursor-pointer"
                     >
                       CANCEL
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="rounded-[4px] bg-[#D94E2A] px-5 py-2 text-sm font-medium text-[#FAF8F4] hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+                      className="rounded-[4px] bg-accent-btn px-5 py-2 text-sm font-medium text-accent-btn-ink hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
                     >
                       {submitting ? "Sending..." : "Submit Bug Ticket"}
                     </button>
@@ -427,7 +427,7 @@ export function BugReportButton({
                 {loadingTickets ? (
                   <EditorialLoading label="LOADING YOUR TICKETS..." />
                 ) : myTickets.length === 0 ? (
-                  <p className="rounded-[2px] border border-dashed border-[#DCD8CF] bg-[#F7F5F0] py-8 text-center font-mono text-xs text-[#5C5A54]">
+                  <p className="rounded-[2px] border border-dashed border-rule bg-paper py-8 text-center font-mono text-xs text-ink-muted">
                     YOU HAVEN&apos;T SUBMITTED ANY TICKETS YET.
                   </p>
                 ) : (
@@ -435,10 +435,10 @@ export function BugReportButton({
                     {myTickets.map((t) => (
                       <li
                         key={t.id}
-                        className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-3.5"
+                        className="rounded-[2px] border border-rule bg-paper p-3.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] text-[#5C5A54]">
+                          <span className="font-mono text-[10px] text-ink-muted">
                             {t.category} · {t.severity} ·{" "}
                             {new Date(t.createdAt).toLocaleDateString("en-US", {
                               month: "short",
@@ -451,14 +451,14 @@ export function BugReportButton({
                             {t.status.replace("_", " ")}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm font-semibold text-[#1A1A18]">
+                        <p className="mt-1 text-sm font-semibold text-ink">
                           {t.title}
                         </p>
-                        <p className="mt-1 text-xs text-[#5C5A54]">
+                        <p className="mt-1 text-xs text-ink-muted">
                           {t.description}
                         </p>
                         {t.adminNote && (
-                          <div className="mt-2 border-t border-dashed border-[#DCD8CF] pt-2 text-xs text-[#1E4D3B]">
+                          <div className="mt-2 border-t border-dashed border-rule pt-2 text-xs text-forest">
                             <span className="font-mono text-[9px] font-semibold uppercase">
                               ADMIN NOTE:{" "}
                             </span>

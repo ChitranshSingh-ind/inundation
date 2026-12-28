@@ -14,7 +14,7 @@ export default async function AdminOverviewPage() {
       <PageHeader
         indexLabel="ADMIN LEDGER · 01"
         title="Platform overview."
-        subtitle="Live user counts, AI study activity, subject trends, and server health flags read directly from PostgreSQL."
+        subtitle="Live user counts, study activity, subject trends, and system health."
       />
       <OverviewDashboard initialData={initialData} />
     </div>

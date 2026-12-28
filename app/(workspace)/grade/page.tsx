@@ -18,9 +18,9 @@ import {
 } from "@/lib/study-types";
 
 const ERROR_TAG_STYLES: Record<ErrorType, string> = {
-  "CONCEPT GAP": "border-[#D94E2A] text-[#D94E2A]",
-  "CARELESS SLIP": "border-[#B8860B] text-[#B8860B]",
-  CORRECT: "border-[#1E4D3B] text-[#1E4D3B]",
+  "CONCEPT GAP": "border-accent text-accent",
+  "CARELESS SLIP": "border-gold text-gold",
+  CORRECT: "border-forest text-forest",
 };
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -254,23 +254,23 @@ function GradeWorkspace() {
       : 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
         indexLabel="03 / GRADE"
         title="Grade & improve."
-        subtitle="Select any saved practice paper and either type answers directly or photograph your handwritten solutions. Mistral evaluates against the paper rubric, compares answers side-by-side, and generates an improvement plan."
+        subtitle="Select any saved practice paper and either type answers directly or photograph your handwritten solutions for line-by-line scoring, side-by-side comparison, and an improvement plan."
       />
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
         {/* Submission Panel */}
         <section className="space-y-6 lg:col-span-5">
-          <div className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]">
+          <div className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
             <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 SELECT PRACTICE PAPER
               </span>
               {papers.length === 0 ? (
-                <p className="mt-2 rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-xs text-[#5C5A54]">
+                <p className="mt-2 rounded-[2px] border border-rule bg-paper px-3 py-2 text-xs text-ink-muted">
                   {DEFAULT_PRACTICE_PAPER.title} (sample)
                 </p>
               ) : (
@@ -280,7 +280,7 @@ function GradeWorkspace() {
                     setSelectedTestId(e.target.value);
                     setTypedAnswers({});
                   }}
-                  className="mt-2 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm font-medium text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none cursor-pointer"
+                  className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm font-medium text-ink focus:border-ink focus:outline-none cursor-pointer"
                 >
                   {papers.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -292,16 +292,16 @@ function GradeWorkspace() {
             </label>
 
             {/* Typed Answer Inputs */}
-            <div className="mt-5 space-y-3 border-t border-dashed border-[#DCD8CF] pt-4">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+            <div className="mt-5 space-y-3 border-t border-dashed border-rule pt-4">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 TYPED ANSWERS (OPTIONAL IF UPLOADING PHOTO)
               </p>
               <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
                 {activePaper.questions.map((q) => (
                   <label key={q.id} className="block">
-                    <span className="font-mono text-[11px] font-medium text-[#1A1A18]">
+                    <span className="font-mono text-[11px] font-medium text-ink">
                       Q{q.number}{" "}
-                      <span className="font-normal text-[#5C5A54]">
+                      <span className="font-normal text-ink-muted">
                         · {q.type} · {q.marks}m
                       </span>
                     </span>
@@ -319,7 +319,7 @@ function GradeWorkspace() {
                           ? "e.g., A"
                           : "Type your final answer or working..."
                       }
-                      className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+                      className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
                     />
                   </label>
                 ))}
@@ -327,12 +327,12 @@ function GradeWorkspace() {
             </div>
 
             {/* Handwritten Sheet Upload */}
-            <div className="mt-5 rounded-sm border border-dashed border-[#1A1A18] bg-[#F7F5F0] p-4">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[#5C5A54]">
+            <div className="mt-5 rounded-sm border border-dashed border-ink bg-paper p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                 HANDWRITTEN ANSWER SHEET · MAX 5 / 8 MB EACH
               </p>
-              <p className="mt-1 text-xs text-[#5C5A54]">
-                Optional JPEG, PNG, or WebP photos graded with Mistral Vision.
+              <p className="mt-1 text-xs text-ink-muted">
+                Optional JPEG, PNG, or WebP photos of your written work.
               </p>
 
               <div className="mt-3 flex flex-wrap gap-2">
@@ -347,7 +347,7 @@ function GradeWorkspace() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3.5 py-2 text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
+                  className="rounded-[4px] border border-ink bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-paper cursor-pointer"
                 >
                   Upload Photos
                 </button>
@@ -355,18 +355,18 @@ function GradeWorkspace() {
                   type="button"
                   onClick={runGrading}
                   disabled={isGrading}
-                  className="rounded-[4px] bg-[#D94E2A] px-4 py-2 text-xs font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+                  className="rounded-[4px] bg-accent-btn px-4 py-2 text-xs font-medium text-accent-btn-ink transition-colors duration-150 hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
                 >
                   {isGrading ? "Grading..." : "Grade Answers"}
                 </button>
               </div>
 
               {answerFiles.length > 0 && (
-                <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-dashed border-[#DCD8CF] pt-3">
+                <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-dashed border-rule pt-3">
                   {answerFiles.map((item, idx) => (
                     <li
                       key={`${item.file.name}-${idx}`}
-                      className="overflow-hidden rounded-[2px] border border-[#DCD8CF] bg-[#FAF8F4]"
+                      className="overflow-hidden rounded-[2px] border border-rule bg-surface"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -374,13 +374,13 @@ function GradeWorkspace() {
                         alt={item.file.name}
                         className="h-16 w-full object-cover"
                       />
-                      <div className="flex items-center justify-between px-1.5 py-1 font-mono text-[9px] text-[#1A1A18]">
+                      <div className="flex items-center justify-between px-1.5 py-1 font-mono text-[9px] text-ink">
                         <span className="truncate">{item.file.name}</span>
                         <button
                           type="button"
                           onClick={() => removeFile(idx)}
                           aria-label={`Remove ${item.file.name}`}
-                          className="ml-1 font-bold text-[#5C5A54] hover:text-[#D94E2A] cursor-pointer"
+                          className="ml-1 font-bold text-ink-muted hover:text-accent cursor-pointer"
                         >
                           ×
                         </button>
@@ -399,7 +399,7 @@ function GradeWorkspace() {
                 <button
                   type="button"
                   onClick={runGrading}
-                  className="rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-1.5 font-mono text-xs text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#FAF8F4] cursor-pointer"
+                  className="rounded-[4px] border border-ink bg-surface px-3 py-1.5 font-mono text-xs text-ink hover:bg-ink hover:text-paper cursor-pointer"
                 >
                   RETRY GRADING
                 </button>
@@ -407,38 +407,38 @@ function GradeWorkspace() {
             </div>
           )}
 
-          {isGrading && <EditorialLoading label="MISTRAL EVALUATING ANSWERS..." />}
+          {isGrading && <EditorialLoading label="GRADING YOUR ANSWERS..." />}
         </section>
 
         {/* Feedback Report */}
         <section className="lg:col-span-7">
-          <div className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] shadow-[4px_4px_0px_#1A1A18]">
-            <div className="flex flex-col justify-between gap-4 border-b border-[#1A1A18] p-6 sm:flex-row sm:items-center">
+          <div className="rounded-sm border border-ink bg-surface shadow-[4px_4px_0px_var(--shadow-ink)]">
+            <div className="flex flex-col justify-between gap-4 border-b border-ink p-6 sm:flex-row sm:items-center">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[#5C5A54]">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
                   {isSample ? "SAMPLE GRADED SHEET" : "GRADED FEEDBACK SHEET"}
                 </p>
-                <h2 className="mt-1 font-serif text-2xl text-[#1A1A18]">
+                <h2 className="mt-1 font-serif text-2xl text-ink">
                   {report.paperTitle}
                 </h2>
               </div>
 
-              <div className="inline-flex shrink-0 flex-col items-center justify-center rounded-[2px] border-2 border-[#D94E2A] px-4 py-2 text-center">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#D94E2A]">
+              <div className="inline-flex shrink-0 flex-col items-center justify-center rounded-[2px] border-2 border-accent px-4 py-2 text-center">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-accent">
                   SCORE · {percentScore}%
                 </span>
-                <span className="font-mono text-2xl font-semibold tracking-tight text-[#D94E2A]">
+                <span className="font-mono text-2xl font-semibold tracking-tight text-accent">
                   {report.earnedScore} / {report.totalScore}
                 </span>
               </div>
             </div>
 
-            <div className="divide-y divide-dashed divide-[#DCD8CF]">
+            <div className="divide-y divide-dashed divide-rule">
               {report.breakdown.map((row, idx) => (
                 <div key={`${row.number}-${idx}`} className="space-y-3 px-6 py-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs font-semibold text-[#1A1A18]">
+                      <span className="font-mono text-xs font-semibold text-ink">
                         Q{row.number}
                       </span>
                       <span
@@ -449,51 +449,51 @@ function GradeWorkspace() {
                         {row.errorType}
                       </span>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[#1A1A18]">
+                    <span className="font-mono text-xs font-semibold text-ink">
                       {row.earned} / {row.maxMarks} MARKS
                     </span>
                   </div>
 
                   {row.prompt && (
-                    <p className="text-xs font-medium text-[#5C5A54]">{row.prompt}</p>
+                    <p className="text-xs font-medium text-ink-muted">{row.prompt}</p>
                   )}
 
                   {(row.studentAnswer || row.correctAnswer) && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <div className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-2.5">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#5C5A54]">
+                      <div className="rounded-[2px] border border-rule bg-paper p-2.5">
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
                           YOUR ANSWER
                         </p>
-                        <p className="mt-1 text-xs text-[#1A1A18]">
+                        <p className="mt-1 text-xs text-ink">
                           {row.studentAnswer || "No answer provided"}
                         </p>
                       </div>
-                      <div className="rounded-[2px] border border-[#1E4D3B]/30 bg-[#F7F5F0] p-2.5">
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-[#1E4D3B]">
+                      <div className="rounded-[2px] border border-forest/30 bg-paper p-2.5">
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-forest">
                           EXPECTED / CORRECT
                         </p>
-                        <p className="mt-1 text-xs text-[#1A1A18]">
+                        <p className="mt-1 text-xs text-ink">
                           {row.correctAnswer || "See teacher feedback"}
                         </p>
                       </div>
                     </div>
                   )}
 
-                  <p className="text-sm leading-relaxed text-[#1A1A18]">
+                  <p className="text-sm leading-relaxed text-ink">
                     {row.feedback}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-[#1A1A18] bg-[#F7F5F0] p-6">
+            <div className="border-t border-ink bg-paper p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#1A1A18]">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   PRIORITIZED IMPROVEMENT PLAN
                 </h3>
                 <Link
                   href="/schedule"
-                  className="font-mono text-xs text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+                  className="font-mono text-xs text-ink underline underline-offset-4 hover:text-accent"
                 >
                   AUTO-SCHEDULE REVISION →
                 </Link>
@@ -509,14 +509,14 @@ function GradeWorkspace() {
                         onClick={() => toggleChecklist(idx)}
                         className="flex w-full items-start gap-3 text-left cursor-pointer"
                       >
-                        <span className="mt-0.5 font-mono text-xs text-[#5C5A54]">
+                        <span className="mt-0.5 font-mono text-xs text-ink-muted">
                           {done ? "[×]" : "[ ]"}
                         </span>
                         <span
                           className={`text-sm leading-relaxed ${
                             done
-                              ? "text-[#5C5A54] line-through"
-                              : "text-[#1A1A18]"
+                              ? "text-ink-muted line-through"
+                              : "text-ink"
                           }`}
                         >
                           {step}
@@ -533,11 +533,11 @@ function GradeWorkspace() {
 
       {/* Past Graded Attempts History */}
       <section className="mt-14">
-        <div className="border-b border-[#DCD8CF] pb-3">
-          <p className="font-mono text-xs uppercase tracking-widest text-[#5C5A54]">
-            ARCHIVE · SAVED IN NEON
+        <div className="border-b border-rule pb-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+            SAVED REPORTS
           </p>
-          <h2 className="mt-1 font-serif text-2xl text-[#1A1A18]">
+          <h2 className="mt-1 font-serif text-2xl text-ink">
             Past Graded Attempts
           </h2>
         </div>
@@ -547,7 +547,7 @@ function GradeWorkspace() {
             <EditorialLoading label="LOADING GRADING HISTORY..." />
           </div>
         ) : history.length === 0 ? (
-          <p className="mt-4 rounded-sm border border-dashed border-[#DCD8CF] bg-[#FAF8F4] px-5 py-8 text-center font-mono text-xs text-[#5C5A54]">
+          <p className="mt-4 rounded-sm border border-dashed border-rule bg-surface px-5 py-8 text-center font-mono text-xs text-ink-muted">
             NO GRADED ATTEMPTS YET. SUBMIT ANSWERS ABOVE TO CREATE YOUR FIRST REPORT.
           </p>
         ) : (
@@ -563,15 +563,15 @@ function GradeWorkspace() {
                   key={item.id}
                   className={`flex items-center justify-between gap-4 rounded-sm border p-4 transition-colors ${
                     isSelected
-                      ? "border-[#1A1A18] bg-[#FAF8F4] shadow-[3px_3px_0px_#1A1A18]"
-                      : "border-[#DCD8CF] bg-[#FAF8F4] hover:border-[#1A1A18]"
+                      ? "border-ink bg-surface shadow-[3px_3px_0px_var(--shadow-ink)]"
+                      : "border-rule bg-surface hover:border-ink"
                   }`}
                 >
                   <div className="min-w-0">
-                    <h3 className="truncate font-serif text-xl text-[#1A1A18]">
+                    <h3 className="truncate font-serif text-xl text-ink">
                       {item.paperTitle}
                     </h3>
-                    <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">
+                    <p className="mt-1 font-mono text-[11px] text-ink-muted">
                       {item.createdAt
                         ? new Date(item.createdAt).toLocaleString("en-US", {
                             month: "short",
@@ -584,7 +584,7 @@ function GradeWorkspace() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className="font-mono text-sm font-semibold text-[#D94E2A]">
+                    <span className="font-mono text-sm font-semibold text-accent">
                       {item.earnedScore}/{item.totalScore} ({pct}%)
                     </span>
                     <button
@@ -595,7 +595,7 @@ function GradeWorkspace() {
                         setCheckedSteps({});
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
-                      className="font-mono text-[10px] font-medium text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A] cursor-pointer"
+                      className="font-mono text-[10px] font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer"
                     >
                       {isSelected ? "VIEWING" : "OPEN REPORT"}
                     </button>

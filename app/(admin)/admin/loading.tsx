@@ -8,11 +8,11 @@ export default function AdminLoading() {
         {[1, 2, 3].map((idx) => (
           <div
             key={idx}
-            className="h-28 animate-pulse rounded-sm border border-[#DCD8CF] bg-[#FAF8F4]"
+            className="h-28 animate-pulse rounded-sm border border-rule bg-surface"
           />
         ))}
       </div>
-      <div className="h-64 w-full animate-pulse rounded-sm border border-[#DCD8CF] bg-[#FAF8F4]" />
+      <div className="h-64 w-full animate-pulse rounded-sm border border-rule bg-surface" />
     </div>
   );
 }

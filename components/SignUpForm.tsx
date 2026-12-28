@@ -49,14 +49,12 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
         return;
       }
 
-      // Sign in automatically using the existing server action (throws NEXT_REDIRECT on success).
       const formData = new FormData();
       formData.set("email", email.trim());
       formData.set("password", password);
       if (callbackUrl) formData.set("callbackUrl", callbackUrl);
       await signInWithCredentialsAction(formData);
     } catch (err) {
-      // Next.js redirect() throws NEXT_REDIRECT inside server actions.
       const digest = (err as { digest?: string } | null)?.digest;
       if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
         throw err;
@@ -67,16 +65,16 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
   };
 
   return (
-    <div className="w-full max-w-md rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-8 shadow-[4px_4px_0px_#1A1A18]">
-      <p className="font-mono text-xs uppercase tracking-widest text-[#5C5A54]">
+    <div className="w-full max-w-md rounded-sm border border-ink bg-surface p-8 shadow-[4px_4px_0px_var(--shadow-ink)]">
+      <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
         STUDENT WORKSPACE · REGISTRATION
       </p>
 
-      <h1 className="mt-3 font-serif text-3xl tracking-tight text-[#1A1A18] sm:text-4xl">
+      <h1 className="mt-3 font-serif text-3xl tracking-tight text-ink sm:text-4xl">
         Create your study ledger.
       </h1>
 
-      <p className="mt-3 text-sm leading-relaxed text-[#5C5A54]">
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
         Start a private account to save paper scans, custom practice sheets,
         handwritten grading reports, and your balanced daily schedule.
       </p>
@@ -84,18 +82,18 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
       {error && (
         <div
           role="alert"
-          className="mt-5 rounded-[2px] border border-[#D94E2A] bg-[#F7F5F0] px-4 py-3"
+          className="mt-5 rounded-[2px] border border-accent bg-paper px-4 py-3"
         >
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#D94E2A]">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
             SIGN-UP NOTICE
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#1A1A18]">{error}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink">{error}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
             FULL NAME
           </span>
           <input
@@ -107,12 +105,12 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Alex Rivera"
-            className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
             EMAIL
           </span>
           <input
@@ -122,12 +120,12 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@school.edu"
-            className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
             PASSWORD (MIN 10 CHARACTERS)
           </span>
           <input
@@ -139,12 +137,12 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••"
-            className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
             CONFIRM PASSWORD
           </span>
           <input
@@ -156,7 +154,7 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••••"
-            className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+            className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
           />
         </label>
 
@@ -164,14 +162,14 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
           <div
             role="status"
             aria-live="polite"
-            className="rounded-[2px] border border-[#1A1A18] bg-[#F7F5F0] px-3.5 py-2.5"
+            className="rounded-[2px] border border-ink bg-paper px-3.5 py-2.5"
           >
-            <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-wider text-[#1A1A18]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D94E2A]" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-wider text-ink">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
               <span>CREATING ACCOUNT &amp; SIGNING IN...</span>
             </div>
-            <div className="mt-2 h-[2px] w-full overflow-hidden bg-[#DCD8CF]">
-              <div className="animate-hairline-progress h-full w-2/5 bg-[#D94E2A]" />
+            <div className="mt-2 h-[2px] w-full overflow-hidden bg-rule">
+              <div className="animate-hairline-progress h-full w-2/5 bg-accent-btn" />
             </div>
           </div>
         )}
@@ -180,7 +178,7 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
           type="submit"
           disabled={submitting}
           aria-busy={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-75 disabled:cursor-wait cursor-pointer"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-accent-btn px-5 py-2.5 text-sm font-medium text-accent-btn-ink transition-colors duration-150 hover:bg-accent-btn-hover active:bg-accent-btn-active disabled:opacity-75 disabled:cursor-wait cursor-pointer"
         >
           {submitting ? (
             <>
@@ -194,11 +192,11 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
       </form>
 
       <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#DCD8CF]" />
-        <span className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+        <div className="h-px flex-1 bg-rule" />
+        <span className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
           OR
         </span>
-        <div className="h-px flex-1 bg-[#DCD8CF]" />
+        <div className="h-px flex-1 bg-rule" />
       </div>
 
       <GoogleSignInButton
@@ -208,11 +206,15 @@ export function SignUpForm({ callbackUrl }: { callbackUrl?: string }) {
         callbackUrl={callbackUrl}
       />
 
-      <div className="mt-6 flex items-center justify-between border-t border-dashed border-[#DCD8CF] pt-4 font-mono text-[11px] text-[#5C5A54]">
+      <div className="mt-6 flex items-center justify-between border-t border-dashed border-rule pt-4 font-mono text-[11px] text-ink-muted">
         <span>ALREADY REGISTERED?</span>
         <Link
-          href="/signin"
-          className="text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+          href={
+            callbackUrl
+              ? `/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`
+              : "/signin"
+          }
+          className="text-ink underline underline-offset-4 hover:text-accent"
         >
           SIGN IN →
         </Link>

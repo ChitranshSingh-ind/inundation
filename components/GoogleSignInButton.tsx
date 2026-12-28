@@ -10,10 +10,6 @@ interface GoogleSignInButtonProps {
   callbackUrl?: string;
 }
 
-/**
- * Tactile rectangular Google OAuth button wired to Auth.js v5 signIn("google")
- * with instant pending spinner feedback via `useFormStatus`.
- */
 export function GoogleSignInButton({
   label = "Sign in with Google",
   compactLabel,
@@ -22,12 +18,12 @@ export function GoogleSignInButton({
   callbackUrl,
 }: GoogleSignInButtonProps) {
   const baseStyles =
-    "inline-flex items-center justify-center gap-2.5 rounded-[4px] text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A18] cursor-pointer";
+    "inline-flex items-center justify-center gap-2.5 rounded-[4px] text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink cursor-pointer";
 
   const variantStyles =
     variant === "vermilion"
-      ? "bg-[#D94E2A] px-5 py-3 text-[#FAF8F4] hover:bg-[#BF4120] active:bg-[#A6371A]"
-      : "bg-[#1A1A18] px-4 py-2 text-[#F7F5F0] hover:bg-[#33332F] active:bg-[#0D0D0C]";
+      ? "bg-accent-btn px-5 py-3 text-accent-btn-ink hover:bg-accent-btn-hover active:bg-accent-btn-active"
+      : "bg-ink px-4 py-2 text-paper hover:bg-ink-hover active:bg-ink-active";
 
   const isFullWidth = className.includes("w-full");
 

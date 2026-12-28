@@ -22,22 +22,22 @@ const CATEGORY_META: Record<
 > = {
   FIXED: {
     badge: "FIXED",
-    containerClass: "border border-[#DCD8CF] bg-[#F7F5F0]",
-    badgeClass: "text-[#5C5A54]",
-    chipClass: "border-[#DCD8CF] bg-[#F7F5F0] text-[#1A1A18]",
+    containerClass: "border border-rule bg-paper",
+    badgeClass: "text-ink-muted",
+    chipClass: "border-rule bg-paper text-ink",
   },
   REVISION: {
     badge: "REVISION",
     containerClass:
-      "border border-[#1A1A18] border-l-4 border-l-[#D94E2A] bg-[#FAF8F4]",
-    badgeClass: "text-[#D94E2A]",
-    chipClass: "border-[#1A1A18] border-l-2 border-l-[#D94E2A] bg-[#FAF8F4] text-[#1A1A18]",
+      "border border-ink border-l-4 border-l-accent bg-surface",
+    badgeClass: "text-accent",
+    chipClass: "border-ink border-l-2 border-l-accent bg-surface text-ink",
   },
   PROTECTED: {
     badge: "PROTECTED",
-    containerClass: "border border-dashed border-[#1E4D3B]/50 bg-[#FAF8F4]/70",
-    badgeClass: "text-[#1E4D3B]",
-    chipClass: "border-dashed border-[#1E4D3B]/60 bg-[#FAF8F4] text-[#1E4D3B]",
+    containerClass: "border border-dashed border-forest/50 bg-surface/70",
+    badgeClass: "text-forest",
+    chipClass: "border-dashed border-forest/60 bg-surface text-forest",
   },
 };
 
@@ -305,10 +305,10 @@ export default function SchedulePage() {
         setIsSample(false);
       }
       setNotice(
-        data.summary ?? "Conflict-free revision plan generated and saved to Neon."
+        data.summary ?? "Conflict-free revision plan generated and saved."
       );
     } catch {
-      setError("Network error while generating AI revision plan.");
+      setError("Network error while generating revision plan.");
     } finally {
       setIsGenerating(false);
     }
@@ -319,59 +319,59 @@ export default function SchedulePage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8 focus:outline-none">
       <PageHeader
         indexLabel="04 / SCHEDULE"
         title="Weekly study ledger."
-        subtitle="Organize fixed school classes, protected downtime, and high-priority revision blocks across the week. Let Mistral auto-generate conflict-free revision slots from your recent scans and graded attempts."
+        subtitle="Organize fixed school classes, protected downtime, and high-priority revision blocks across the week. Auto-generate conflict-free revision slots from your recent scans and graded attempts."
       />
 
       {/* AI Auto-Generate Revision Plan Banner */}
-      <section className="mt-8 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]">
+      <section className="mt-8 rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="flex-1">
-            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#D94E2A]">
-              <Sparkles className="h-3.5 w-3.5" /> MISTRAL AI PLANNER
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+              <Sparkles className="h-3.5 w-3.5" /> SMART PLANNER
             </p>
-            <h2 className="mt-1 font-serif text-2xl text-[#1A1A18]">
+            <h2 className="mt-1 font-serif text-2xl text-ink">
               Auto-Generate Revision Plan
             </h2>
-            <p className="mt-1 text-xs text-[#5C5A54]">
+            <p className="mt-1 text-xs text-ink-muted">
               Pulls weak topics from your latest scans and graded attempts, and places non-overlapping revision blocks around your FIXED and PROTECTED time.
             </p>
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
                 WINDOW START
               </span>
               <input
                 type="time"
                 value={prefStart}
                 onChange={(e) => setPrefStart(e.target.value)}
-                className="mt-1 block rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-xs text-[#1A1A18]"
+                className="mt-1 block rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"
               />
             </label>
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
                 WINDOW END
               </span>
               <input
                 type="time"
                 value={prefEnd}
                 onChange={(e) => setPrefEnd(e.target.value)}
-                className="mt-1 block rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-xs text-[#1A1A18]"
+                className="mt-1 block rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"
               />
             </label>
             <label className="block">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted">
                 SESSIONS
               </span>
               <select
                 value={sessionsPerWeek}
                 onChange={(e) => setSessionsPerWeek(Number(e.target.value))}
-                className="mt-1 block rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-xs text-[#1A1A18]"
+                className="mt-1 block rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"
               >
                 {[3, 4, 5, 6, 8, 10].map((n) => (
                   <option key={n} value={n}>
@@ -384,19 +384,19 @@ export default function SchedulePage() {
               type="button"
               onClick={handleAutoGenerate}
               disabled={isGenerating || isLoading}
-              className="rounded-[4px] bg-[#D94E2A] px-4 py-2 text-xs font-medium text-[#FAF8F4] transition-colors hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+              className="rounded-[4px] bg-accent-btn px-4 py-2 text-xs font-medium text-accent-btn-ink transition-colors hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
             >
               {isGenerating ? "Planning..." : "Auto-Generate Revision Plan"}
             </button>
           </div>
         </div>
 
-        <label className="mt-3 inline-flex items-center gap-2 font-mono text-[11px] text-[#5C5A54] cursor-pointer">
+        <label className="mt-3 inline-flex items-center gap-2 font-mono text-[11px] text-ink-muted cursor-pointer">
           <input
             type="checkbox"
             checked={replaceExistingRevision}
             onChange={(e) => setReplaceExistingRevision(e.target.checked)}
-            className="accent-[#D94E2A]"
+            className="accent-accent-btn"
           />
           Replace existing REVISION blocks (keeps all FIXED &amp; PROTECTED blocks untouched)
         </label>
@@ -411,7 +411,7 @@ export default function SchedulePage() {
       {notice && (
         <div
           role="status"
-          className="mt-6 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] px-4 py-3 font-mono text-xs text-[#1A1A18]"
+          className="mt-6 rounded-sm border border-ink bg-surface px-4 py-3 font-mono text-xs text-ink"
         >
           ✓ {notice}
         </div>
@@ -422,7 +422,7 @@ export default function SchedulePage() {
           <EditorialLoading
             label={
               isGenerating
-                ? "MISTRAL BUILDING CONFLICT-FREE REVISION PLAN..."
+                ? "BUILDING CONFLICT-FREE REVISION PLAN..."
                 : "SAVING TO YOUR LEDGER..."
             }
           />
@@ -434,17 +434,17 @@ export default function SchedulePage() {
         <section className="lg:col-span-4">
           <form
             onSubmit={handleSubmitBlock}
-            className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5"
+            className="rounded-sm border border-ink bg-surface p-5"
           >
-            <div className="flex items-center justify-between border-b border-[#DCD8CF] pb-3">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1A1A18]">
+            <div className="flex items-center justify-between border-b border-rule pb-3">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
                 {editingId ? "EDIT SCHEDULE BLOCK" : "ADD SCHEDULE BLOCK"}
               </p>
               {editingId && (
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="font-mono text-[10px] text-[#5C5A54] underline hover:text-[#1A1A18] cursor-pointer"
+                  className="font-mono text-[10px] text-ink-muted underline hover:text-ink cursor-pointer"
                 >
                   CANCEL
                 </button>
@@ -454,13 +454,13 @@ export default function SchedulePage() {
             <div className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     CATEGORY
                   </span>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ScheduleCategory)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-2 text-xs font-medium text-[#1A1A18]"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-2.5 py-2 text-xs font-medium text-ink"
                   >
                     <option value="FIXED">FIXED</option>
                     <option value="REVISION">REVISION</option>
@@ -469,7 +469,7 @@ export default function SchedulePage() {
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     DAY
                   </span>
                   <select
@@ -477,7 +477,7 @@ export default function SchedulePage() {
                     onChange={(e) =>
                       setDayOfWeek(e.target.value as ScheduleDayOrDaily)
                     }
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-2 text-xs font-medium text-[#1A1A18]"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-2.5 py-2 text-xs font-medium text-ink"
                   >
                     {ALL_DAY_OPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -489,7 +489,7 @@ export default function SchedulePage() {
               </div>
 
               <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   TITLE
                 </span>
                 <input
@@ -498,12 +498,12 @@ export default function SchedulePage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Algebra Revision or Soccer Practice"
-                  className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+                  className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
                 />
               </label>
 
               <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   NOTE (OPTIONAL)
                 </span>
                 <input
@@ -512,37 +512,37 @@ export default function SchedulePage() {
                   value={detail}
                   onChange={(e) => setDetail(e.target.value)}
                   placeholder="e.g., Discriminant drills"
-                  className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-xs text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+                  className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-xs text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
                 />
               </label>
 
               <div className="grid grid-cols-3 gap-2">
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     START
                   </span>
                   <input
                     type="time"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2 py-1.5 font-mono text-xs text-[#1A1A18]"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-2 py-1.5 font-mono text-xs text-ink"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     END
                   </span>
                   <input
                     type="time"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2 py-1.5 font-mono text-xs text-[#1A1A18]"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-2 py-1.5 font-mono text-xs text-ink"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     PRIORITY
                   </span>
                   <select
@@ -550,7 +550,7 @@ export default function SchedulePage() {
                     onChange={(e) =>
                       setPriority(e.target.value as "P1" | "P2" | "P3")
                     }
-                    className="mt-1 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2 py-1.5 font-mono text-xs text-[#1A1A18]"
+                    className="mt-1 w-full rounded-[2px] border border-rule bg-paper px-2 py-1.5 font-mono text-xs text-ink"
                   >
                     <option value="P1">P1</option>
                     <option value="P2">P2</option>
@@ -563,7 +563,7 @@ export default function SchedulePage() {
             <button
               type="submit"
               disabled={isBusy || isLoading}
-              className="mt-5 w-full rounded-[4px] bg-[#1A1A18] px-4 py-2.5 text-sm font-medium text-[#F7F5F0] transition-colors hover:bg-[#D94E2A] disabled:opacity-50 cursor-pointer"
+              className="mt-5 w-full rounded-[4px] bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-accent-btn disabled:opacity-50 cursor-pointer"
             >
               {editingId ? "Update Block" : "Add to Ledger"}
             </button>
@@ -572,26 +572,26 @@ export default function SchedulePage() {
 
         {/* Weekly Grid / List Display */}
         <section className="lg:col-span-8">
-          <div className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[4px_4px_0px_#1A1A18]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A1A18] pb-4">
+          <div className="rounded-sm border border-ink bg-surface p-5 shadow-[4px_4px_0px_var(--shadow-ink)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
-                  {isSample ? "SAMPLE TIMETABLE" : "SAVED IN NEON"}
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  {isSample ? "SAMPLE TIMETABLE" : "SAVED"}
                 </p>
-                <h2 className="mt-0.5 font-serif text-2xl text-[#1A1A18]">
+                <h2 className="mt-0.5 font-serif text-2xl text-ink">
                   Balanced Weekly Schedule
                 </h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-[4px] border border-[#DCD8CF] bg-[#F7F5F0] p-0.5 font-mono text-[10px]">
+                <div className="inline-flex rounded-[4px] border border-rule bg-paper p-0.5 font-mono text-[10px]">
                   <button
                     type="button"
                     onClick={() => setViewMode("weekly")}
                     className={`rounded-[2px] px-2.5 py-1 cursor-pointer ${
                       viewMode === "weekly"
-                        ? "bg-[#1A1A18] text-[#FAF8F4]"
-                        : "text-[#5C5A54] hover:text-[#1A1A18]"
+                        ? "bg-ink text-paper"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     WEEKLY
@@ -601,8 +601,8 @@ export default function SchedulePage() {
                     onClick={() => setViewMode("list")}
                     className={`rounded-[2px] px-2.5 py-1 cursor-pointer ${
                       viewMode === "list"
-                        ? "bg-[#1A1A18] text-[#FAF8F4]"
-                        : "text-[#5C5A54] hover:text-[#1A1A18]"
+                        ? "bg-ink text-paper"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     LIST
@@ -614,7 +614,7 @@ export default function SchedulePage() {
                     type="button"
                     onClick={handleSaveSampleDay}
                     disabled={isBusy}
-                    className="rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-[10px] font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
+                    className="rounded-[4px] border border-ink bg-paper px-2.5 py-1.5 font-mono text-[10px] font-medium text-ink hover:bg-ink hover:text-paper cursor-pointer"
                   >
                     SAVE SAMPLE
                   </button>
@@ -622,10 +622,10 @@ export default function SchedulePage() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b border-dashed border-[#DCD8CF] pb-3 font-mono text-[10px]">
-              <span className="text-[#5C5A54]">■ FIXED</span>
-              <span className="text-[#D94E2A]">■ REVISION</span>
-              <span className="text-[#1E4D3B]">□ PROTECTED REST &amp; LIFE</span>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b border-dashed border-rule pb-3 font-mono text-[10px]">
+              <span className="text-ink-muted">■ FIXED</span>
+              <span className="text-accent">■ REVISION</span>
+              <span className="text-forest">□ PROTECTED REST &amp; LIFE</span>
             </div>
 
             {isLoading ? (
@@ -642,19 +642,19 @@ export default function SchedulePage() {
                   return (
                     <div
                       key={day}
-                      className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0]/60 p-3"
+                      className="rounded-[2px] border border-rule bg-paper/60 p-3"
                     >
-                      <div className="flex items-center justify-between border-b border-dashed border-[#DCD8CF] pb-2">
-                        <span className="font-mono text-xs font-semibold text-[#1A1A18]">
+                      <div className="flex items-center justify-between border-b border-dashed border-rule pb-2">
+                        <span className="font-mono text-xs font-semibold text-ink">
                           {SCHEDULE_DAY_LABELS[day].toUpperCase()}
                         </span>
-                        <span className="font-mono text-[10px] text-[#5C5A54]">
+                        <span className="font-mono text-[10px] text-ink-muted">
                           {dayBlocks.length}
                         </span>
                       </div>
 
                       {dayBlocks.length === 0 ? (
-                        <p className="py-4 text-center font-mono text-[10px] text-[#5C5A54]">
+                        <p className="py-4 text-center font-mono text-[10px] text-ink-muted">
                           OPEN DAY
                         </p>
                       ) : (
@@ -666,7 +666,7 @@ export default function SchedulePage() {
                                 key={`${day}-${block.id}`}
                                 className={`rounded-[2px] border px-2.5 py-2 text-xs ${meta.chipClass}`}
                               >
-                                <div className="flex items-center justify-between gap-1 font-mono text-[9px] text-[#5C5A54]">
+                                <div className="flex items-center justify-between gap-1 font-mono text-[9px] text-ink-muted">
                                   <span>
                                     {block.startTime}–{block.endTime}
                                     {block.dayOfWeek === "DAILY" ? " · DAILY" : ""}
@@ -677,7 +677,7 @@ export default function SchedulePage() {
                                         type="button"
                                         onClick={() => startEdit(block)}
                                         aria-label={`Edit ${block.title}`}
-                                        className="hover:text-[#D94E2A] cursor-pointer"
+                                        className="hover:text-accent cursor-pointer"
                                       >
                                         <Pencil className="h-3 w-3" />
                                       </button>
@@ -685,7 +685,7 @@ export default function SchedulePage() {
                                         type="button"
                                         onClick={() => handleDeleteBlock(block)}
                                         aria-label={`Delete ${block.title}`}
-                                        className="hover:text-[#D94E2A] cursor-pointer"
+                                        className="hover:text-accent cursor-pointer"
                                       >
                                         <Trash2 className="h-3 w-3" />
                                       </button>
@@ -718,17 +718,17 @@ export default function SchedulePage() {
                           <span className={`font-semibold uppercase ${meta.badgeClass}`}>
                             {meta.badge}
                           </span>
-                          <span className="text-[#5C5A54]">
+                          <span className="text-ink-muted">
                             {SCHEDULE_DAY_LABELS[
                               (block.dayOfWeek as ScheduleDayOrDaily) ?? "DAILY"
                             ] ?? block.dayOfWeek}{" "}
                             · {block.startTime}–{block.endTime} · {block.priority ?? "P2"}
                           </span>
                         </div>
-                        <h3 className="mt-1 text-sm font-semibold text-[#1A1A18]">
+                        <h3 className="mt-1 text-sm font-semibold text-ink">
                           {block.title}
                         </h3>
-                        <p className="mt-0.5 text-xs text-[#5C5A54]">{block.detail}</p>
+                        <p className="mt-0.5 text-xs text-ink-muted">{block.detail}</p>
                       </div>
 
                       {!isSample && (
@@ -736,14 +736,14 @@ export default function SchedulePage() {
                           <button
                             type="button"
                             onClick={() => startEdit(block)}
-                            className="font-mono text-[11px] text-[#5C5A54] hover:text-[#1A1A18] cursor-pointer"
+                            className="font-mono text-[11px] text-ink-muted hover:text-ink cursor-pointer"
                           >
                             EDIT
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteBlock(block)}
-                            className="font-mono text-[11px] text-[#D94E2A] hover:underline cursor-pointer"
+                            className="font-mono text-[11px] text-accent hover:underline cursor-pointer"
                           >
                             DELETE
                           </button>

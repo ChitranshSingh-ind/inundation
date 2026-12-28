@@ -25,10 +25,10 @@ interface AdminBugTicket {
 }
 
 const STATUS_BADGE: Record<TicketStatus, string> = {
-  OPEN: "border-[#D94E2A] bg-[#D94E2A]/10 text-[#D94E2A]",
-  IN_PROGRESS: "border-[#B8860B] text-[#B8860B]",
-  RESOLVED: "border-[#1E4D3B] text-[#1E4D3B]",
-  CLOSED: "border-[#DCD8CF] text-[#5C5A54]",
+  OPEN: "border-accent bg-accent/10 text-accent",
+  IN_PROGRESS: "border-gold text-gold",
+  RESOLVED: "border-forest text-forest",
+  CLOSED: "border-rule text-ink-muted",
 };
 
 export function TicketsManager() {
@@ -155,11 +155,11 @@ export function TicketsManager() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] px-4 py-3 font-mono text-[11px] text-[#5C5A54]">
+      <div className="rounded-sm border border-rule bg-surface px-4 py-3 font-mono text-[11px] text-ink-muted">
         ALERT TARGET:{" "}
-        <span className="text-[#1A1A18]">{recipientEmail || "chitranshsingh4174@gmail.com"}</span>{" "}
+        <span className="text-ink">{recipientEmail || "chitranshsingh4174@gmail.com"}</span>{" "}
         · ACTIVE CHANNELS:{" "}
-        <span className={channels.length > 0 ? "text-[#1E4D3B]" : "text-[#D94E2A]"}>
+        <span className={channels.length > 0 ? "text-forest" : "text-accent"}>
           {channels.length > 0
             ? channels.join(", ").toUpperCase()
             : "NONE (SET RESEND_API_KEY, BUG_REPORT_WEBHOOK_URL, OR TELEGRAM_BOT_TOKEN)"}
@@ -167,14 +167,14 @@ export function TicketsManager() {
       </div>
 
       {tablePending && (
-        <div className="rounded-sm border border-[#B8860B] bg-[#FAF8F4] px-4 py-3 text-xs text-[#1A1A18]">
+        <div className="rounded-sm border border-gold bg-surface px-4 py-3 text-xs text-ink">
           <strong>Database table pending:</strong> Run{" "}
           <code className="font-mono">npx prisma db push</code> against Neon to
           enable persistent bug ticket storage. Email/webhook alerts still send immediately.
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-sm border border-rule bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -185,18 +185,18 @@ export function TicketsManager() {
           className="flex flex-1 gap-2"
         >
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5C5A54]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder="Search title, description, or reporter email..."
-              className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] py-2 pr-3 pl-9 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+              className="w-full rounded-[2px] border border-rule bg-paper py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="rounded-[4px] bg-[#1A1A18] px-4 py-2 font-mono text-xs font-medium text-[#FAF8F4] hover:bg-[#D94E2A] cursor-pointer"
+            className="rounded-[4px] bg-ink px-4 py-2 font-mono text-xs font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink cursor-pointer"
           >
             SEARCH
           </button>
@@ -210,7 +210,7 @@ export function TicketsManager() {
             setPage(1);
             setStatusFilter(e.target.value as "ALL" | TicketStatus);
           }}
-          className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 font-mono text-xs text-[#1A1A18]"
+          className="rounded-[2px] border border-rule bg-paper px-3 py-2 font-mono text-xs text-ink"
         >
           <option value="ALL">ALL STATUSES</option>
           <option value="OPEN">OPEN</option>
@@ -224,7 +224,7 @@ export function TicketsManager() {
       {notice && (
         <div
           role="status"
-          className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] px-4 py-3 font-mono text-xs text-[#1A1A18]"
+          className="rounded-sm border border-ink bg-surface px-4 py-3 font-mono text-xs text-ink"
         >
           ✓ {notice}
         </div>
@@ -234,7 +234,7 @@ export function TicketsManager() {
       {!loading && (
         <div className="space-y-4">
           {tickets.length === 0 ? (
-            <p className="rounded-sm border border-dashed border-[#DCD8CF] bg-[#FAF8F4] py-12 text-center font-mono text-xs text-[#5C5A54]">
+            <p className="rounded-sm border border-dashed border-rule bg-surface py-12 text-center font-mono text-xs text-ink-muted">
               NO BUG TICKETS MATCH THIS FILTER.
             </p>
           ) : (
@@ -243,7 +243,7 @@ export function TicketsManager() {
               return (
                 <article
                   key={t.id}
-                  className="space-y-3 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]"
+                  className="space-y-3 rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -253,17 +253,17 @@ export function TicketsManager() {
                         >
                           {t.status.replace("_", " ")}
                         </span>
-                        <span className="font-semibold text-[#1A1A18]">
+                        <span className="font-semibold text-ink">
                           {t.severity}
                         </span>
-                        <span className="text-[#5C5A54]">
+                        <span className="text-ink-muted">
                           · {t.category} · {t.pageUrl || "N/A"}
                         </span>
                       </div>
-                      <h3 className="mt-1.5 font-serif text-2xl text-[#1A1A18]">
+                      <h3 className="mt-1.5 font-serif text-2xl text-ink">
                         {t.title}
                       </h3>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#5C5A54]">
+                      <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
                         {t.userName ?? "User"} ({t.userEmail}) ·{" "}
                         {new Date(t.createdAt).toLocaleString("en-US")}
                         {t.notifiedVia.length > 0
@@ -282,7 +282,7 @@ export function TicketsManager() {
                             status: e.target.value as TicketStatus,
                           })
                         }
-                        className="rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-[11px] text-[#1A1A18]"
+                        className="rounded-[2px] border border-rule bg-paper px-2.5 py-1.5 font-mono text-[11px] text-ink"
                       >
                         <option value="OPEN">OPEN</option>
                         <option value="IN_PROGRESS">IN PROGRESS</option>
@@ -295,19 +295,19 @@ export function TicketsManager() {
                         disabled={busyId === t.id}
                         onClick={() => handleDelete(t.id)}
                         aria-label={`Delete ticket ${t.title}`}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#D94E2A]/60 px-2.5 py-1.5 font-mono text-[11px] text-[#D94E2A] hover:bg-[#D94E2A] hover:text-[#FAF8F4] disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-accent/60 px-2.5 py-1.5 font-mono text-[11px] text-accent hover:bg-accent-btn hover:text-accent-btn-ink disabled:opacity-50 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  <p className="whitespace-pre-wrap rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] p-3 text-sm text-[#1A1A18]">
+                  <p className="whitespace-pre-wrap rounded-[2px] border border-rule bg-paper p-3 text-sm text-ink">
                     {t.description}
                   </p>
 
                   {t.userAgent && (
-                    <p className="truncate font-mono text-[10px] text-[#5C5A54]">
+                    <p className="truncate font-mono text-[10px] text-ink-muted">
                       UA: {t.userAgent}
                     </p>
                   )}
@@ -324,13 +324,13 @@ export function TicketsManager() {
                         }))
                       }
                       placeholder="Reply note shown to the reporter in My Tickets..."
-                      className="flex-1 rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-1.5 text-xs text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                      className="flex-1 rounded-[2px] border border-rule bg-paper px-3 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
                     />
                     <button
                       type="button"
                       disabled={busyId === t.id}
                       onClick={() => handleUpdate(t.id, { adminNote: draft.trim() })}
-                      className="rounded-[4px] bg-[#1A1A18] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#FAF8F4] hover:bg-[#D94E2A] disabled:opacity-50 cursor-pointer"
+                      className="rounded-[4px] bg-ink px-3.5 py-1.5 font-mono text-[11px] font-medium text-paper hover:bg-accent-btn hover:text-accent-btn-ink disabled:opacity-50 cursor-pointer"
                     >
                       SAVE NOTE
                     </button>
@@ -342,7 +342,7 @@ export function TicketsManager() {
         </div>
       )}
 
-      <div className="flex items-center justify-between font-mono text-xs text-[#5C5A54]">
+      <div className="flex items-center justify-between font-mono text-xs text-ink-muted">
         <span>
           {total} ticket(s) · Page {page} of {totalPages}
         </span>
@@ -354,7 +354,7 @@ export function TicketsManager() {
               setLoading(true);
               setPage((p) => Math.max(1, p - 1));
             }}
-            className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="rounded-[4px] border border-rule bg-surface px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             ← PREV
           </button>
@@ -365,7 +365,7 @@ export function TicketsManager() {
               setLoading(true);
               setPage((p) => Math.min(totalPages, p + 1));
             }}
-            className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-3 py-1.5 text-[#1A1A18] hover:border-[#1A1A18] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="rounded-[4px] border border-rule bg-surface px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             NEXT →
           </button>

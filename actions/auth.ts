@@ -39,12 +39,8 @@ export async function signInWithCredentialsAction(formData: FormData) {
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { role: true, suspendedAt: true },
+    select: { role: true },
   });
-
-  if (user?.suspendedAt) {
-    redirect("/signin?error=Suspended");
-  }
 
   if (user?.role === "ADMIN") {
     redirect(safeCallback ?? "/admin");

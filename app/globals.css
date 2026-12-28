@@ -1,9 +1,69 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --paper: #f7f5f0;
+  --surface: #faf8f4;
+  --ink: #1a1a18;
+  --ink-hover: #33332f;
+  --ink-active: #0d0d0c;
+  --ink-muted: #5c5a54;
+  --ink-placeholder: #6a6861;
+  --rule: #dcd8cf;
+  --accent: #b83d1d;
+  --accent-btn: #b83d1d;
+  --accent-btn-hover: #9c3216;
+  --accent-btn-active: #822810;
+  --accent-btn-ink: #faf8f4;
+  --gold: #8a6508;
+  --forest: #1e4d3b;
+  --grid-line: rgba(26, 26, 24, 0.04);
+  --shadow-ink: #1a1a18;
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #141412;
+  --surface: #1e1d1a;
+  --ink: #f3efe6;
+  --ink-hover: #ded9ce;
+  --ink-active: #cbc5b8;
+  --ink-muted: #b5b0a4;
+  --ink-placeholder: #969186;
+  --rule: #34322c;
+  --accent: #ee7b5a;
+  --accent-btn: #c84522;
+  --accent-btn-hover: #b03a1b;
+  --accent-btn-active: #963016;
+  --accent-btn-ink: #faf8f4;
+  --gold: #e0b24c;
+  --forest: #74c6a3;
+  --grid-line: rgba(243, 239, 230, 0.045);
+  --shadow-ink: #3d3932;
+}
+
 @theme inline {
   --font-serif: var(--font-instrument-serif), Georgia, serif;
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-active: var(--ink-active);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-placeholder: var(--ink-placeholder);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-btn: var(--accent-btn);
+  --color-accent-btn-hover: var(--accent-btn-hover);
+  --color-accent-btn-active: var(--accent-btn-active);
+  --color-accent-btn-ink: var(--accent-btn-ink);
+  --color-gold: var(--gold);
+  --color-forest: var(--forest);
 }
 
 @layer base {
@@ -14,15 +74,16 @@
   }
 
   body {
-    background-color: #f7f5f0;
-    color: #1a1a18;
+    background-color: var(--paper);
+    color: var(--ink);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
   }
 }
 
 .paper-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(26, 26, 24, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(26, 26, 24, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -39,7 +100,33 @@
   animation: hairline-slide 1.3s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --ink-muted: #444444;
+    --rule: #cccccc;
+    --accent: #b83d1d;
+    --shadow-ink: #000000;
+  }
+
   body {
     background-color: #ffffff !important;
     color: #000000 !important;

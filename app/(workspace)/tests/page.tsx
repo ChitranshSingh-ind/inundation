@@ -230,24 +230,24 @@ function TestsWorkspace() {
     : `/grade?testId=${encodeURIComponent(paper.id)}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8 print:py-4">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-6 py-12 sm:py-16 lg:px-8 print:py-4 focus:outline-none">
       <div className="print:hidden">
         <PageHeader
           indexLabel="02 / TESTS"
           title="Practice papers."
-          subtitle="Generate a custom practice paper from any saved scan or custom topics. Answer interactively here and submit straight to Mistral grading, or print the sheet and upload handwritten work."
+          subtitle="Generate a custom practice paper from any saved scan or custom topics. Answer interactively here and submit for instant grading, or print the sheet and upload handwritten work."
         />
 
-        <section className="mt-8 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]">
+        <section className="mt-8 rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <label className="block md:col-span-4">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 SOURCE SCAN (OPTIONAL)
               </span>
               <select
                 value={selectedScanId}
                 onChange={(e) => handleScanChange(e.target.value)}
-                className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none cursor-pointer"
+                className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none cursor-pointer"
               >
                 <option value="">Use custom topics / latest scan</option>
                 {scans.map((s) => (
@@ -264,7 +264,7 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-3">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 SUBJECT
               </span>
               <input
@@ -272,7 +272,7 @@ function TestsWorkspace() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Mathematics"
-                className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none"
+                className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
               />
               <datalist id="inundation-subjects">
                 {SUBJECT_OPTIONS.map((opt) => (
@@ -282,13 +282,13 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 DIFFICULTY
               </span>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-                className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm font-medium text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none cursor-pointer"
+                className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm font-medium text-ink focus:border-ink focus:outline-none cursor-pointer"
               >
                 {DIFFICULTY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -299,13 +299,13 @@ function TestsWorkspace() {
             </label>
 
             <label className="block md:col-span-1">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 COUNT
               </span>
               <select
                 value={questionCount}
                 onChange={(e) => setQuestionCount(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-2 py-2 font-mono text-sm font-medium text-[#1A1A18] focus:border-[#1A1A18] focus:outline-none cursor-pointer"
+                className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-2 py-2 font-mono text-sm font-medium text-ink focus:border-ink focus:outline-none cursor-pointer"
               >
                 {COUNT_OPTIONS.map((count) => (
                   <option key={count} value={count}>
@@ -320,7 +320,7 @@ function TestsWorkspace() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="w-full rounded-[4px] bg-[#1A1A18] px-4 py-2 text-sm font-medium text-[#F7F5F0] transition-colors duration-150 hover:bg-[#D94E2A] disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-[4px] bg-ink px-4 py-2 text-sm font-medium text-paper transition-colors duration-150 hover:bg-accent-btn disabled:opacity-50 cursor-pointer"
               >
                 {isGenerating ? "Composing..." : "Generate Test"}
               </button>
@@ -328,7 +328,7 @@ function TestsWorkspace() {
           </div>
 
           <label className="mt-4 block">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               CUSTOM TOPICS / FOCUS (OPTIONAL)
             </span>
             <input
@@ -337,7 +337,7 @@ function TestsWorkspace() {
               value={customTopics}
               onChange={(e) => setCustomTopics(e.target.value)}
               placeholder="e.g., Quadratic discriminant cases, velocity-time graphs, word problems"
-              className="mt-1.5 w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3 py-2 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none"
+              className="mt-1.5 w-full rounded-[2px] border border-rule bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none"
             />
           </label>
         </section>
@@ -351,7 +351,7 @@ function TestsWorkspace() {
 
       {isGenerating && (
         <div className="mt-6 print:hidden">
-          <EditorialLoading label="MISTRAL COMPOSING PRACTICE PAPER..." />
+          <EditorialLoading label="BUILDING PRACTICE PAPER..." />
         </div>
       )}
 
@@ -363,7 +363,7 @@ function TestsWorkspace() {
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
-          <span className="font-mono text-xs uppercase tracking-wider text-[#5C5A54]">
+          <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
             {isSample ? "SAMPLE PAPER PREVIEW" : "INTERACTIVE PRACTICE SHEET"} ·{" "}
             {answeredCount}/{paper.questions.length} ANSWERED
           </span>
@@ -372,13 +372,13 @@ function TestsWorkspace() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-4 py-2 text-sm font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
+            className="rounded-[4px] border border-ink bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-paper cursor-pointer"
           >
             Print Sheet
           </button>
           <Link
             href={uploadHandwrittenHref}
-            className="rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-4 py-2 text-sm font-medium text-[#1A1A18] transition-colors duration-150 hover:border-[#1A1A18]"
+            className="rounded-[4px] border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink"
           >
             Upload Handwritten →
           </Link>
@@ -386,51 +386,51 @@ function TestsWorkspace() {
             type="button"
             onClick={handleSubmitForGrading}
             disabled={isSubmittingGrade}
-            className="rounded-[4px] bg-[#D94E2A] px-4 py-2 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+            className="rounded-[4px] bg-accent-btn px-4 py-2 text-sm font-medium text-accent-btn-ink transition-colors duration-150 hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
           >
             {isSubmittingGrade ? "Grading..." : "Submit for Grading →"}
           </button>
         </div>
       </div>
 
-      <article className="mt-4 rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-6 shadow-[4px_4px_0px_#1A1A18] sm:p-10 print:border-black print:bg-white print:p-0 print:shadow-none">
-        <header className="border-b border-[#1A1A18] pb-6 text-center">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[#5C5A54]">
+      <article className="mt-4 rounded-sm border border-ink bg-surface p-6 shadow-[4px_4px_0px_var(--shadow-ink)] sm:p-10 print:border-black print:bg-white print:p-0 print:shadow-none">
+        <header className="border-b border-ink pb-6 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">
             {paper.subject.toUpperCase()} · {formatDifficultyLabel(paper.difficulty).toUpperCase()} ·{" "}
             {paper.totalMarks} MARKS
           </p>
-          <h2 className="mt-2 font-serif text-3xl text-[#1A1A18] sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl text-ink sm:text-4xl">
             {paper.title}
           </h2>
-          <div className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-2 font-mono text-xs text-[#5C5A54]">
+          <div className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-2 font-mono text-xs text-ink-muted">
             <span>NAME: ________________________</span>
             <span>DATE: ______________</span>
           </div>
         </header>
 
-        <ol className="divide-y divide-dashed divide-[#DCD8CF]">
+        <ol className="divide-y divide-dashed divide-rule">
           {paper.questions.map((q) => {
             const currentAnswer = answers[q.number] ?? "";
             return (
               <li key={q.id} className="py-7">
                 <div className="flex items-baseline justify-between gap-4">
                   <div className="flex flex-wrap items-baseline gap-3">
-                    <span className="font-mono text-sm font-semibold text-[#1A1A18]">
+                    <span className="font-mono text-sm font-semibold text-ink">
                       {q.number}.
                     </span>
-                    <span className="rounded-[2px] border border-[#DCD8CF] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <span className="rounded-[2px] border border-rule px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       {q.type}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       {q.topicTag}
                     </span>
                   </div>
-                  <span className="shrink-0 font-mono text-xs text-[#5C5A54]">
+                  <span className="shrink-0 font-mono text-xs text-ink-muted">
                     [{q.marks} MARKS]
                   </span>
                 </div>
 
-                <p className="mt-3 pl-0 text-base leading-relaxed text-[#1A1A18] sm:pl-7">
+                <p className="mt-3 pl-0 text-base leading-relaxed text-ink sm:pl-7">
                   {q.prompt}
                 </p>
 
@@ -443,8 +443,8 @@ function TestsWorkspace() {
                           <label
                             className={`flex cursor-pointer items-center gap-3 rounded-[2px] border px-3.5 py-2.5 text-sm transition-colors ${
                               selected
-                                ? "border-[#D94E2A] bg-[#FAF8F4] font-medium text-[#1A1A18]"
-                                : "border-[#DCD8CF] bg-[#F7F5F0] text-[#1A1A18] hover:border-[#1A1A18]"
+                                ? "border-accent bg-surface font-medium text-ink"
+                                : "border-rule bg-paper text-ink hover:border-ink"
                             }`}
                           >
                             <input
@@ -453,7 +453,7 @@ function TestsWorkspace() {
                               value={opt}
                               checked={selected}
                               onChange={() => handleAnswerChange(q.number, opt)}
-                              className="accent-[#D94E2A] print:hidden"
+                              className="accent-accent-btn print:hidden"
                             />
                             <span>{opt}</span>
                           </label>
@@ -472,16 +472,16 @@ function TestsWorkspace() {
                           ? "Write your full derivation, explanation, and final answer..."
                           : "Write your working and answer..."
                       }
-                      className="w-full rounded-[2px] border border-[#DCD8CF] bg-[#F7F5F0] px-3.5 py-2.5 text-sm text-[#1A1A18] placeholder:text-[#5C5A54]/60 focus:border-[#1A1A18] focus:outline-none print:hidden"
+                      className="w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-placeholder focus:border-ink focus:outline-none print:hidden"
                     />
                     <div className="hidden space-y-5 pt-2 print:block" aria-hidden="true">
-                      <div className="border-b border-dashed border-[#DCD8CF] pt-4" />
-                      <div className="border-b border-dashed border-[#DCD8CF] pt-4" />
-                      <div className="border-b border-dashed border-[#DCD8CF] pt-4" />
+                      <div className="border-b border-dashed border-rule pt-4" />
+                      <div className="border-b border-dashed border-rule pt-4" />
+                      <div className="border-b border-dashed border-rule pt-4" />
                       {q.type === "LONG" && (
                         <>
-                          <div className="border-b border-dashed border-[#DCD8CF] pt-4" />
-                          <div className="border-b border-dashed border-[#DCD8CF] pt-4" />
+                          <div className="border-b border-dashed border-rule pt-4" />
+                          <div className="border-b border-dashed border-rule pt-4" />
                         </>
                       )}
                     </div>
@@ -492,15 +492,15 @@ function TestsWorkspace() {
           })}
         </ol>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#1A1A18] pt-6 print:hidden">
-          <p className="font-mono text-xs text-[#5C5A54]">
-            Answer keys stay server-side until submitted for grading.
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-6 print:hidden">
+          <p className="font-mono text-xs text-ink-muted">
+            Answer keys stay hidden until you submit for grading.
           </p>
           <button
             type="button"
             onClick={handleSubmitForGrading}
             disabled={isSubmittingGrade}
-            className="rounded-[4px] bg-[#D94E2A] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#BF4120] disabled:opacity-50 cursor-pointer"
+            className="rounded-[4px] bg-accent-btn px-5 py-2.5 text-sm font-medium text-accent-btn-ink transition-colors duration-150 hover:bg-accent-btn-hover disabled:opacity-50 cursor-pointer"
           >
             {isSubmittingGrade ? "Grading..." : "Submit Answers for Grading →"}
           </button>
@@ -509,11 +509,11 @@ function TestsWorkspace() {
 
       {/* Saved Practice Tests History */}
       <section className="mt-14 print:hidden">
-        <div className="border-b border-[#DCD8CF] pb-3">
-          <p className="font-mono text-xs uppercase tracking-widest text-[#5C5A54]">
-            ARCHIVE · SAVED IN NEON
+        <div className="border-b border-rule pb-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+            SAVED PAPERS
           </p>
-          <h2 className="mt-1 font-serif text-2xl text-[#1A1A18]">
+          <h2 className="mt-1 font-serif text-2xl text-ink">
             Saved Practice Papers
           </h2>
         </div>
@@ -523,7 +523,7 @@ function TestsWorkspace() {
             <EditorialLoading label="LOADING SAVED PAPERS..." />
           </div>
         ) : history.length === 0 ? (
-          <p className="mt-4 rounded-sm border border-dashed border-[#DCD8CF] bg-[#FAF8F4] px-5 py-8 text-center font-mono text-xs text-[#5C5A54]">
+          <p className="mt-4 rounded-sm border border-dashed border-rule bg-surface px-5 py-8 text-center font-mono text-xs text-ink-muted">
             NO SAVED PRACTICE PAPERS YET. GENERATE ONE ABOVE TO GET STARTED.
           </p>
         ) : (
@@ -535,24 +535,24 @@ function TestsWorkspace() {
                   key={item.id}
                   className={`flex flex-col justify-between gap-3 rounded-sm border p-4 transition-colors ${
                     active
-                      ? "border-[#1A1A18] bg-[#FAF8F4] shadow-[3px_3px_0px_#1A1A18]"
-                      : "border-[#DCD8CF] bg-[#FAF8F4] hover:border-[#1A1A18]"
+                      ? "border-ink bg-surface shadow-[3px_3px_0px_var(--shadow-ink)]"
+                      : "border-rule bg-surface hover:border-ink"
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       <span>
                         {item.subject} · {formatDifficultyLabel(item.difficulty)} ·{" "}
                         {item.totalMarks}m
                       </span>
                       {active && (
-                        <span className="font-semibold text-[#D94E2A]">OPEN</span>
+                        <span className="font-semibold text-accent">OPEN</span>
                       )}
                     </div>
-                    <h3 className="mt-1 font-serif text-xl text-[#1A1A18]">
+                    <h3 className="mt-1 font-serif text-xl text-ink">
                       {item.title}
                     </h3>
-                    <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">
+                    <p className="mt-1 font-mono text-[11px] text-ink-muted">
                       {item.questions.length} questions ·{" "}
                       {new Date(item.createdAt).toLocaleDateString("en-US", {
                         month: "short",
@@ -562,7 +562,7 @@ function TestsWorkspace() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#DCD8CF] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-rule pt-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -571,13 +571,13 @@ function TestsWorkspace() {
                         setAnswers({});
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
-                      className="font-mono text-[11px] font-medium text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A] cursor-pointer"
+                      className="font-mono text-[11px] font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer"
                     >
                       {active ? "VIEWING NOW" : "OPEN & ATTEMPT"}
                     </button>
                     <Link
                       href={`/grade?testId=${encodeURIComponent(item.id)}`}
-                      className="rounded-[4px] border border-[#1A1A18] bg-[#F7F5F0] px-3 py-1 font-mono text-[11px] font-medium text-[#1A1A18] hover:bg-[#1A1A18] hover:text-[#F7F5F0]"
+                      className="rounded-[4px] border border-ink bg-paper px-3 py-1 font-mono text-[11px] font-medium text-ink hover:bg-ink hover:text-paper"
                     >
                       GRADE SHEET →
                     </Link>

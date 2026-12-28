@@ -1,6 +1,9 @@
 {
+  "id": "/",
   "name": "Inundation",
   "short_name": "Inundation",
+  "description": "Scan papers, generate custom practice tests, grade handwritten answers, and build a balanced daily study schedule.",
+  "start_url": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

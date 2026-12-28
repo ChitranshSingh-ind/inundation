@@ -11,9 +11,9 @@ interface OverviewDashboardProps {
 }
 
 const TYPE_STYLES: Record<"SCAN" | "TEST" | "GRADE", string> = {
-  SCAN: "border-[#1A1A18] text-[#1A1A18]",
-  TEST: "border-[#5C5A54] text-[#5C5A54]",
-  GRADE: "border-[#D94E2A] text-[#D94E2A]",
+  SCAN: "border-ink text-ink",
+  TEST: "border-ink-muted text-ink-muted",
+  GRADE: "border-accent text-accent",
 };
 
 function formatDate(iso: string) {
@@ -118,14 +118,14 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="font-mono text-xs uppercase tracking-widest text-[#5C5A54]">
+        <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
           ENV: {data.health.nodeEnv.toUpperCase()} · LIVE DATABASE SNAPSHOT
         </p>
         <button
           type="button"
           onClick={handleRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3.5 py-2 font-mono text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-[4px] border border-ink bg-surface px-3.5 py-2 font-mono text-xs font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-paper disabled:opacity-60 cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {loading ? "REFRESHING..." : "REFRESH"}
@@ -141,28 +141,28 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
         {kpiCards.map((card) => (
           <div
             key={card.label}
-            className="rounded-sm border border-[#1A1A18] bg-[#FAF8F4] p-5 shadow-[3px_3px_0px_#1A1A18]"
+            className="rounded-sm border border-ink bg-surface p-5 shadow-[3px_3px_0px_var(--shadow-ink)]"
           >
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[#5C5A54]">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
               {card.label}
             </p>
-            <p className="mt-2 font-serif text-4xl tracking-tight text-[#1A1A18]">
+            <p className="mt-2 font-serif text-4xl tracking-tight text-ink">
               {card.value}
             </p>
-            <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">{card.detail}</p>
+            <p className="mt-1 font-mono text-[11px] text-ink-muted">{card.detail}</p>
           </div>
         ))}
       </section>
 
-      <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCD8CF] pb-4">
-          <h2 className="font-serif text-2xl text-[#1A1A18]">7-Day Activity Pulse</h2>
-          <div className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-wider text-[#5C5A54]">
+      <section className="rounded-sm border border-rule bg-surface p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
+          <h2 className="font-serif text-2xl text-ink">7-Day Activity Pulse</h2>
+          <div className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 bg-[#1A1A18]" /> Signups
+              <span className="inline-block h-2 w-2 bg-ink" /> Signups
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 bg-[#D94E2A]" /> AI Calls
+              <span className="inline-block h-2 w-2 bg-accent-btn" /> AI Calls
             </span>
           </div>
         </div>
@@ -174,19 +174,19 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
               day.aiEvents > 0 ? Math.max(10, Math.round((day.aiEvents / maxDaily) * 100)) : 2;
             return (
               <div key={day.date} className="flex flex-col items-center gap-2">
-                <div className="flex h-24 w-full items-end justify-center gap-1.5 border-b border-[#DCD8CF] px-1">
+                <div className="flex h-24 w-full items-end justify-center gap-1.5 border-b border-rule px-1">
                   <div
                     title={`${day.signups} signup(s)`}
-                    className={`w-3 ${day.signups > 0 ? "bg-[#1A1A18]" : "bg-[#DCD8CF]"}`}
+                    className={`w-3 ${day.signups > 0 ? "bg-ink" : "bg-rule"}`}
                     style={{ height: `${signupHeight}%` }}
                   />
                   <div
                     title={`${day.aiEvents} AI call(s)`}
-                    className={`w-3 ${day.aiEvents > 0 ? "bg-[#D94E2A]" : "bg-[#DCD8CF]"}`}
+                    className={`w-3 ${day.aiEvents > 0 ? "bg-accent-btn" : "bg-rule"}`}
                     style={{ height: `${aiHeight}%` }}
                   />
                 </div>
-                <span className="font-mono text-[10px] text-[#5C5A54]">{day.label}</span>
+                <span className="font-mono text-[10px] text-ink-muted">{day.label}</span>
               </div>
             );
           })}
@@ -194,23 +194,23 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6 lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-[#DCD8CF] pb-4">
-            <h2 className="font-serif text-2xl text-[#1A1A18]">Recent Activity</h2>
+        <section className="rounded-sm border border-rule bg-surface p-6 lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-rule pb-4">
+            <h2 className="font-serif text-2xl text-ink">Recent Activity</h2>
             <Link
               href="/admin/activity"
-              className="font-mono text-[11px] uppercase tracking-wider text-[#1A1A18] underline underline-offset-4 hover:text-[#D94E2A]"
+              className="font-mono text-[11px] uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
             >
               INSPECT ALL →
             </Link>
           </div>
 
           {data.recentActivity.length === 0 ? (
-            <p className="py-10 text-center font-mono text-xs text-[#5C5A54]">
+            <p className="py-10 text-center font-mono text-xs text-ink-muted">
               NO SCANS, TESTS, OR GRADED ATTEMPTS RECORDED YET.
             </p>
           ) : (
-            <ul className="divide-y divide-[#DCD8CF]">
+            <ul className="divide-y divide-rule">
               {data.recentActivity.map((item) => (
                 <li
                   key={`${item.type}-${item.id}`}
@@ -223,21 +223,21 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
                       >
                         {item.type}
                       </span>
-                      <span className="truncate text-sm font-medium text-[#1A1A18]">
+                      <span className="truncate text-sm font-medium text-ink">
                         {item.title}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-[#5C5A54]">
+                    <p className="mt-1 font-mono text-[11px] text-ink-muted">
                       <Link
                         href={`/admin/users/${item.userId}`}
-                        className="hover:text-[#D94E2A] hover:underline"
+                        className="hover:text-accent hover:underline"
                       >
                         {item.userEmail}
                       </Link>{" "}
                       · {item.meta}
                     </p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-[#5C5A54]">
+                  <span className="shrink-0 font-mono text-[11px] text-ink-muted">
                     {formatDate(item.createdAt)}
                   </span>
                 </li>
@@ -247,22 +247,22 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
         </section>
 
         <div className="space-y-6">
-          <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-            <h2 className="border-b border-[#DCD8CF] pb-4 font-serif text-2xl text-[#1A1A18]">
+          <section className="rounded-sm border border-rule bg-surface p-6">
+            <h2 className="border-b border-rule pb-4 font-serif text-2xl text-ink">
               System Health
             </h2>
-            <ul className="mt-3 divide-y divide-[#DCD8CF]">
+            <ul className="mt-3 divide-y divide-rule">
               {healthRows.map((row) => (
                 <li key={row.label} className="flex items-center justify-between gap-2 py-2.5">
                   <div>
-                    <p className="text-sm font-medium text-[#1A1A18]">{row.label}</p>
-                    <p className="font-mono text-[10px] text-[#5C5A54]">{row.detail}</p>
+                    <p className="text-sm font-medium text-ink">{row.label}</p>
+                    <p className="font-mono text-[10px] text-ink-muted">{row.detail}</p>
                   </div>
                   <span
                     className={`shrink-0 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                       row.ok
-                        ? "border-[#1A1A18] bg-[#F7F5F0] text-[#1A1A18]"
-                        : "border-[#D94E2A] bg-[#FAF8F4] text-[#D94E2A]"
+                        ? "border-ink bg-paper text-ink"
+                        : "border-accent bg-surface text-accent"
                     }`}
                   >
                     {row.ok ? "OK" : "WARN"}
@@ -272,12 +272,12 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
             </ul>
           </section>
 
-          <section className="rounded-sm border border-[#DCD8CF] bg-[#FAF8F4] p-6">
-            <h2 className="border-b border-[#DCD8CF] pb-4 font-serif text-2xl text-[#1A1A18]">
+          <section className="rounded-sm border border-rule bg-surface p-6">
+            <h2 className="border-b border-rule pb-4 font-serif text-2xl text-ink">
               Top Subjects
             </h2>
             {data.topSubjects.length === 0 ? (
-              <p className="py-6 text-center font-mono text-xs text-[#5C5A54]">
+              <p className="py-6 text-center font-mono text-xs text-ink-muted">
                 NO SUBJECT DATA YET
               </p>
             ) : (
@@ -287,14 +287,14 @@ export function OverviewDashboard({ initialData }: OverviewDashboardProps) {
                   return (
                     <li key={s.subject}>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="truncate font-medium text-[#1A1A18]">
+                        <span className="truncate font-medium text-ink">
                           {s.subject}
                         </span>
-                        <span className="font-mono text-[#5C5A54]">{s.count}</span>
+                        <span className="font-mono text-ink-muted">{s.count}</span>
                       </div>
-                      <div className="mt-1 h-1.5 w-full bg-[#DCD8CF]">
+                      <div className="mt-1 h-1.5 w-full bg-rule">
                         <div
-                          className="h-full bg-[#D94E2A]"
+                          className="h-full bg-accent-btn"
                           style={{ width: `${widthPct}%` }}
                         />
                       </div>

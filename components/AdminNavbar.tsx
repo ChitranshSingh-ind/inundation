@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/actions/auth";
 import { SubmitButton } from "@/components/SubmitButton";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AdminNavbarProps {
   adminName: string;
@@ -20,25 +21,43 @@ const ADMIN_LINKS = [
   { label: "Settings", href: "/admin/settings", exact: false },
 ];
 
-/** Sticky editorial topbar for the database-backed Admin Panel. */
 export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const handleResize = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileOpen(false);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    mediaQuery.addEventListener("change", handleResize);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      mediaQuery.removeEventListener("change", handleResize);
+    };
+  }, [mobileOpen]);
 
   const isLinkActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#DCD8CF] bg-[#F7F5F0]">
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6 lg:px-8">
         <Link
           href="/admin"
-          className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A1A18]"
+          className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
         >
-          <span className="font-serif text-[26px] leading-none tracking-tight text-[#1A1A18]">
-            Inundation<span className="text-[#D94E2A]">.</span>
+          <span className="font-serif text-[26px] leading-none tracking-tight text-ink">
+            Inundation<span className="text-accent">.</span>
           </span>
-          <span className="rounded-[2px] border border-[#D94E2A] bg-[#FAF8F4] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#D94E2A]">
+          <span className="rounded-[2px] border border-accent bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
             ADMIN
           </span>
         </Link>
@@ -53,8 +72,8 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
                 aria-current={active ? "page" : undefined}
                 className={`text-sm font-medium underline-offset-4 transition-colors duration-150 ${
                   active
-                    ? "text-[#1A1A18] underline decoration-[#D94E2A] decoration-2"
-                    : "text-[#5C5A54] hover:text-[#1A1A18] hover:underline hover:decoration-[#1A1A18]"
+                    ? "text-ink underline decoration-accent decoration-2"
+                    : "text-ink-muted hover:text-ink hover:underline hover:decoration-ink"
                 }`}
               >
                 {item.label}
@@ -64,25 +83,26 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          {/* Visible from md (768px) upward so there is no dead zone on tablets/narrow laptops */}
+          <ThemeToggle />
+
           <Link
             href="/scan"
-            className="hidden whitespace-nowrap rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#5C5A54] transition-colors duration-150 hover:border-[#1A1A18] hover:text-[#1A1A18] md:inline-flex"
+            className="hidden whitespace-nowrap rounded-[4px] border border-rule bg-surface px-2.5 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-150 hover:border-ink hover:text-ink md:inline-flex"
           >
             <span className="lg:hidden">APP →</span>
             <span className="hidden lg:inline">STUDENT VIEW</span>
           </Link>
 
           <div className="hidden text-right xl:block">
-            <p className="text-xs font-medium text-[#1A1A18]">{adminName}</p>
-            <p className="font-mono text-[10px] text-[#5C5A54]">{adminEmail}</p>
+            <p className="text-xs font-medium text-ink">{adminName}</p>
+            <p className="font-mono text-[11px] text-ink-muted">{adminEmail}</p>
           </div>
 
           <form action={signOutAction}>
             <SubmitButton
               label="SIGN OUT"
               pendingLabel="SIGNING OUT..."
-              className="whitespace-nowrap rounded-[4px] border border-[#1A1A18] bg-[#FAF8F4] px-3 py-1.5 font-mono text-xs font-medium text-[#1A1A18] transition-colors duration-150 hover:bg-[#1A1A18] hover:text-[#F7F5F0] cursor-pointer"
+              className="whitespace-nowrap rounded-[4px] border border-ink bg-surface px-3 py-1.5 font-mono text-xs font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-paper cursor-pointer"
             />
           </form>
 
@@ -90,8 +110,9 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
+            aria-controls="admin-mobile-menu"
             aria-label={mobileOpen ? "Close admin menu" : "Open admin menu"}
-            className="inline-flex h-9 items-center justify-center rounded-[4px] border border-[#DCD8CF] bg-[#FAF8F4] px-2.5 font-mono text-xs text-[#1A1A18] transition-colors duration-150 hover:border-[#1A1A18] md:hidden"
+            className="inline-flex h-9 items-center justify-center rounded-[4px] border border-rule bg-surface px-2.5 font-mono text-xs text-ink transition-colors duration-150 hover:border-ink md:hidden cursor-pointer"
           >
             {mobileOpen ? "CLOSE" : "MENU"}
           </button>
@@ -100,13 +121,14 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
 
       {mobileOpen && (
         <nav
+          id="admin-mobile-menu"
           aria-label="Mobile admin navigation"
-          className="border-t border-[#DCD8CF] bg-[#FAF8F4] px-6 py-4 md:hidden"
+          className="border-t border-rule bg-surface px-6 py-4 md:hidden"
         >
-          <p className="pb-2 font-mono text-[11px] text-[#5C5A54]">
+          <p className="pb-2 font-mono text-[11px] text-ink-muted">
             ADMIN · {adminEmail}
           </p>
-          <ul className="flex flex-col divide-y divide-[#DCD8CF]">
+          <ul className="flex flex-col divide-y divide-rule">
             {ADMIN_LINKS.map((item) => {
               const active = isLinkActive(item.href, item.exact);
               return (
@@ -117,8 +139,8 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
                     aria-current={active ? "page" : undefined}
                     className={`block py-3 text-sm font-medium underline-offset-4 ${
                       active
-                        ? "text-[#1A1A18] underline decoration-[#D94E2A] decoration-2"
-                        : "text-[#5C5A54] hover:text-[#1A1A18] hover:underline"
+                        ? "text-ink underline decoration-accent decoration-2"
+                        : "text-ink-muted hover:text-ink hover:underline"
                     }`}
                   >
                     {item.label}
@@ -130,7 +152,7 @@ export function AdminNavbar({ adminName, adminEmail }: AdminNavbarProps) {
               <Link
                 href="/scan"
                 onClick={() => setMobileOpen(false)}
-                className="block py-3 font-mono text-xs font-medium text-[#5C5A54] hover:text-[#1A1A18]"
+                className="block py-3 font-mono text-xs font-medium text-ink-muted hover:text-ink"
               >
                 SWITCH TO STUDENT VIEW →
               </Link>

@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
 import { SignUpForm } from "@/components/SignUpForm";
 import { isSafeRelativePath } from "@/lib/admin-auth";
 
-export const metadata = {
-  title: "Create Account — Inundation",
+export const metadata: Metadata = {
+  title: "Create Account",
   description: "Create a private student account on Inundation.",
 };
 
@@ -17,7 +18,11 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
     : undefined;
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-6 py-16 lg:px-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-6 py-16 lg:px-8 focus:outline-none"
+    >
       <SignUpForm callbackUrl={safeCallbackUrl} />
     </main>
   );
